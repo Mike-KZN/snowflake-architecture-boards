@@ -1,0 +1,347 @@
+# Snowflake Reference Architecture — Life Insurance on AWS
+# Original work for the "Snowflake Brain" project. Not derived from any vendor's board content.
+# Status values: ga | preview | verify   (verify = not yet checked against Snowflake release notes)
+# Every `docs` URL below was located via web search on 2026-12-02; null means "find and add".
+
+board:
+  id: life_insurance_aws
+  title: Life Insurance on AWS
+  sector: Financial Services
+  industry: Life Insurance
+  cloud: aws
+  version: 0.1.0
+  last_reviewed: 2026-12-02
+  reviewed_by: Snowflake Brain
+  summary: >
+    A reference pattern for a life insurer landing policy, underwriting, claims, actuarial and
+    distribution data on Snowflake (AWS), governing it once with Horizon, and serving BI,
+    AI agents, apps and partner shares from the same governed copy.
+  disclaimer: >
+    Illustrative pattern, not a design for a specific client. Feature availability varies by
+    edition, cloud and region; check Snowflake release notes before committing a design.
+
+layers:
+  - { id: sources,   name: "Sources", order: 1 }
+  - { id: ingest,    name: "Ingest", order: 2 }
+  - { id: store,     name: "Store", order: 3 }
+  - { id: transform, name: "Transform & Model", order: 4 }
+  - { id: ai_ml,     name: "AI & ML", order: 5 }
+  - { id: serve,     name: "Serve & Share", order: 6 }
+
+bands:
+  - { id: govern,  name: "Governance & Security (Horizon Catalog)" }
+  - { id: operate, name: "Operate (cost, observability, resilience)" }
+
+domains:
+  - { id: new_business, name: "New business & underwriting" }
+  - { id: policy,       name: "Policy administration & servicing" }
+  - { id: claims,       name: "Claims" }
+  - { id: actuarial,    name: "Actuarial, reserving & IFRS 17" }
+  - { id: reinsurance,  name: "Reinsurance" }
+  - { id: distribution, name: "Distribution (agents, brokers, bancassurance)" }
+  - { id: customer,     name: "Customer 360 & retention" }
+
+components:
+  # ---------------- Sources ----------------
+  - id: src_pas
+    name: Policy administration system
+    layer: sources
+    kind: external
+    status: n/a
+    why: System of record for policies, premiums, benefits and policy events; often a legacy core or relational DB.
+    domains: [policy, actuarial, customer]
+  - id: src_uw
+    name: New business & underwriting platform
+    layer: sources
+    kind: external
+    status: n/a
+    why: Applications, underwriting rules outcomes, requirements and decisions.
+    domains: [new_business]
+  - id: src_claims
+    name: Claims system
+    layer: sources
+    kind: external
+    status: n/a
+    why: Claim notifications, assessments, payments and status history.
+    domains: [claims]
+  - id: src_crm
+    name: CRM (e.g. Salesforce)
+    layer: sources
+    kind: external
+    status: n/a
+    why: Customer, adviser and interaction data. Salesforce is listed as an Openflow source.
+    domains: [customer, distribution]
+  - id: src_docs
+    name: Documents in Amazon S3
+    layer: sources
+    kind: cloud
+    status: n/a
+    why: Application forms, medical reports, claim evidence and policy schedules (PDF, images).
+    domains: [new_business, claims]
+  - id: src_events
+    name: Digital & call-centre events (Kinesis / Kafka)
+    layer: sources
+    kind: cloud
+    status: n/a
+    why: App, portal and contact-centre events for servicing and retention signals.
+    domains: [customer, policy]
+  - id: src_reins
+    name: Reinsurer bordereaux & treaty data
+    layer: sources
+    kind: external
+    status: n/a
+    why: Ceded premiums, claims recoveries and treaty terms exchanged with reinsurers.
+    domains: [reinsurance, actuarial]
+  - id: src_market
+    name: Third-party data (Snowflake Marketplace)
+    layer: sources
+    kind: snowflake
+    status: verify
+    docs: null
+    why: Mortality/demographic, address and economic data brought in without copying pipelines. Check provider terms and availability in your region.
+    domains: [actuarial, new_business, customer]
+
+  # ---------------- Ingest ----------------
+  - id: openflow
+    name: Snowflake Openflow
+    layer: ingest
+    kind: snowflake
+    status: ga
+    status_note: GA announced 30 May 2025. On AWS it runs as BYOC (in your VPC) or as a Snowflake-managed deployment on SPCS. Not enabled by default in trial accounts.
+    docs: https://docs.snowflake.com/alias/openflow/about-openflow
+    why: Managed connectors (Apache NiFi-based) for CRM, databases with CDC, SharePoint/Box documents, Kinesis and Kafka.
+    domains: [policy, claims, customer, distribution, new_business]
+  - id: snowpipe_streaming
+    name: Snowpipe Streaming (high-performance)
+    layer: ingest
+    kind: snowflake
+    status: ga
+    status_note: High-performance architecture GA for all AWS accounts on 23 Sep 2025.
+    docs: https://docs.snowflake.com/en/user-guide/snowpipe-streaming/data-load-snowpipe-streaming-overview
+    why: Row-level, low-latency ingest for event streams; can write to Snowflake-managed Iceberg tables.
+    domains: [customer, policy]
+  - id: snowpipe
+    name: Snowpipe / COPY INTO from S3
+    layer: ingest
+    kind: snowflake
+    status: verify
+    docs: null
+    why: File-based batch and micro-batch loads, e.g. nightly PAS extracts and reinsurer bordereaux files.
+    domains: [policy, reinsurance, actuarial]
+
+  # ---------------- Store ----------------
+  - id: tables
+    name: Snowflake tables (raw → curated)
+    layer: store
+    kind: snowflake
+    status: verify
+    docs: null
+    why: Managed storage for raw, conformed and consumption layers (medallion-style).
+    domains: [new_business, policy, claims, actuarial, reinsurance, distribution, customer]
+  - id: iceberg
+    name: Apache Iceberg tables on S3
+    layer: store
+    kind: snowflake
+    status: ga
+    status_note: Available on all clouds and regions per docs; check feature limits (v2/v3 support) for your case.
+    docs: https://docs.snowflake.com/en/user-guide/tables-iceberg
+    why: Open-format storage in your own S3 when other engines (e.g. Spark on AWS) must share the same data; can link to AWS Glue via catalog-linked databases.
+    domains: [actuarial, claims]
+  - id: stage_docs
+    name: Stages for unstructured files
+    layer: store
+    kind: snowflake
+    status: verify
+    docs: null
+    why: Internal or S3 external stages holding documents for AI_EXTRACT / AI_PARSE_DOCUMENT.
+    domains: [new_business, claims]
+
+  # ---------------- Transform ----------------
+  - id: dynamic_tables
+    name: Dynamic Tables
+    layer: transform
+    kind: snowflake
+    status: ga
+    status_note: GA 29 Apr 2024.
+    docs: https://docs.snowflake.com/en/user-guide/dynamic-tables-intro
+    why: Declarative pipelines with a target lag, e.g. near-real-time claims status and policy-in-force views.
+    domains: [policy, claims, customer]
+  - id: dbt_projects
+    name: dbt Projects on Snowflake
+    layer: transform
+    kind: snowflake
+    status: ga
+    status_note: GA 6 Nov 2025.
+    docs: https://docs.snowflake.com/en/release-notes/2025/other/2025-11-06-dbt-projects-on-snowflake-ga
+    why: Version-controlled, tested models for the conformed insurance data model and IFRS 17 data marts.
+    domains: [actuarial, policy, claims, reinsurance, distribution]
+  - id: snowpark
+    name: Snowpark (Python) & Notebooks
+    layer: transform
+    kind: snowflake
+    status: verify
+    docs: null
+    why: Python logic close to the data, e.g. cash-flow projections prep, experience studies.
+    domains: [actuarial]
+
+  # ---------------- AI & ML ----------------
+  - id: ai_extract
+    name: AI_EXTRACT / AI document functions
+    layer: ai_ml
+    kind: snowflake
+    status: ga
+    status_note: AI_EXTRACT GA 16 Oct 2025. Legacy Document AI models are decommissioned, so don't design new work on them.
+    docs: https://docs.snowflake.com/en/user-guide/snowflake-cortex/document-extraction
+    why: Pull structured fields out of medical reports, application forms and claim evidence with SQL.
+    domains: [new_business, claims]
+  - id: cortex_search
+    name: Cortex Search
+    layer: ai_ml
+    kind: snowflake
+    status: ga
+    docs: https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-search/cortex-search-overview
+    why: Hybrid search/RAG over policy wordings, underwriting manuals and claims notes.
+    domains: [claims, new_business, policy]
+  - id: semantic_views
+    name: Semantic views
+    layer: ai_ml
+    kind: snowflake
+    status: ga
+    status_note: Defining semantic views GA Jun 2025 (Summit); querying GA 25-28 Aug 2025 (release 9.25). Checked 2026-12-03.
+    docs: https://docs.snowflake.com/en/user-guide/views-semantic/overview
+    why: Governed business definitions (APE, persistency, loss ratio, CSM movements) used by Cortex Analyst and agents.
+    domains: [actuarial, distribution, customer, claims]
+  - id: snowflake_ml
+    name: Snowflake ML (Feature Store, Model Registry)
+    layer: ai_ml
+    kind: snowflake
+    status: verify
+    docs: https://docs.snowflake.com/en/developer-guide/snowflake-ml/feature-store/overview
+    why: Lapse/persistency propensity, claims fraud scoring and underwriting triage models with lineage.
+    domains: [customer, claims, new_business]
+  - id: intelligence
+    name: Snowflake CoWork & Cortex Agents
+    layer: ai_ml
+    kind: snowflake
+    status: ga
+    status_note: Formerly Snowflake Intelligence (GA 4 Nov 2025); renamed Snowflake CoWork on 2 Jun 2026. Some newer CoWork features are in preview.
+    docs: https://docs.snowflake.com/en/release-notes/2025/other/2025-11-04-snowflake-intelligence
+    why: Natural-language agent over semantic views and search services for finance, claims and distribution teams.
+    domains: [actuarial, claims, distribution, customer]
+
+  # ---------------- Serve & Share ----------------
+  - id: streamlit
+    name: Streamlit in Snowflake
+    layer: serve
+    kind: snowflake
+    status: ga
+    docs: https://docs.snowflake.com/en/developer-guide/streamlit/about-streamlit
+    why: Internal apps such as an underwriting triage workbench or claims assessor view, under Snowflake RBAC.
+    domains: [new_business, claims]
+  - id: bi
+    name: BI tools (e.g. Power BI, Tableau)
+    layer: serve
+    kind: partner
+    status: n/a
+    why: Executive, finance and distribution dashboards on curated marts or semantic views.
+    domains: [actuarial, distribution, policy, customer]
+  - id: sharing
+    name: Secure Data Sharing & listings
+    layer: serve
+    kind: snowflake
+    status: verify
+    docs: null
+    why: Share bordereaux and experience data with reinsurers, and adviser performance with distribution partners, without file exports.
+    domains: [reinsurance, distribution]
+  - id: reverse
+    name: Operational feeds back to core / CRM
+    layer: serve
+    kind: external
+    status: n/a
+    why: Push next-best-action and retention scores back to CRM and contact centre.
+    domains: [customer, distribution]
+
+  # ---------------- Governance band ----------------
+  - id: horizon
+    name: Horizon Catalog
+    layer: govern
+    kind: snowflake
+    status: ga
+    docs: https://docs.snowflake.com/en/user-guide/snowflake-horizon
+    why: One catalog for discovery, lineage, classification and policies across Snowflake and Iceberg data.
+    domains: [new_business, policy, claims, actuarial, reinsurance, distribution, customer]
+  - id: masking_rap
+    name: Masking & row access policies, tags
+    layer: govern
+    kind: snowflake
+    status: ga
+    docs: https://docs.snowflake.com/en/user-guide/security-row-intro
+    why: Protect medical and personal data (POPIA/GDPR-type obligations); restrict advisers to their own book.
+    domains: [new_business, claims, distribution, customer]
+  - id: trust_center
+    name: Trust Center & access history
+    layer: govern
+    kind: snowflake
+    status: verify
+    docs: null
+    why: Monitor misconfigured roles and unprotected columns; evidence for audit and regulators.
+    domains: [policy, actuarial]
+  - id: privatelink
+    name: AWS PrivateLink
+    layer: govern
+    kind: cloud
+    status: verify
+    status_note: Business Critical edition is needed for private connectivity (per Openflow docs); check for your setup.
+    docs: null
+    why: Keep traffic between AWS VPCs and Snowflake off the public internet.
+    domains: [policy]
+
+  # ---------------- Operate band ----------------
+  - id: cost
+    name: Warehouses, budgets & resource monitors
+    layer: operate
+    kind: snowflake
+    status: verify
+    docs: null
+    why: Separate warehouses per workload (ingest, transform, BI, actuarial runs) with cost controls.
+    domains: [actuarial, policy]
+  - id: dr
+    name: Replication & failover
+    layer: operate
+    kind: snowflake
+    status: verify
+    docs: null
+    why: Cross-region resilience for regulatory reporting deadlines.
+    domains: [actuarial]
+
+use_cases:
+  - id: uc_uw_triage
+    name: Underwriting triage from medical evidence
+    domain: new_business
+    path: [src_docs, stage_docs, ai_extract, tables, snowflake_ml, streamlit]
+    outcome: Extract key medical fields, score the case and route simple cases for straight-through acceptance.
+  - id: uc_claims_fraud
+    name: Claims assessment & fraud signals
+    domain: claims
+    path: [src_claims, openflow, tables, dynamic_tables, snowflake_ml, cortex_search, streamlit]
+    outcome: Near-real-time claim views with a fraud score and searchable evidence/notes for assessors.
+  - id: uc_ifrs17
+    name: IFRS 17 & actuarial data mart
+    domain: actuarial
+    path: [src_pas, snowpipe, tables, dbt_projects, snowpark, semantic_views, bi]
+    outcome: Tested, auditable cohort and cash-flow inputs for reserving and IFRS 17 reporting.
+  - id: uc_reins_share
+    name: Reinsurance bordereaux exchange
+    domain: reinsurance
+    path: [src_pas, src_claims, dbt_projects, sharing]
+    outcome: Live shared bordereaux replace monthly file exchanges with reinsurers.
+  - id: uc_retention
+    name: Lapse prediction & retention
+    domain: customer
+    path: [src_events, snowpipe_streaming, src_crm, openflow, dynamic_tables, snowflake_ml, reverse]
+    outcome: Daily lapse-risk scores pushed to the contact centre and advisers.
+  - id: uc_distribution
+    name: Adviser performance & AI Q&A
+    domain: distribution
+    path: [src_crm, src_pas, dbt_projects, semantic_views, intelligence, masking_rap]
+    outcome: Advisers and managers ask questions in plain language, limited to the book they may see.

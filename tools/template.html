@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snowflake Reference Architectures</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --panel:#ffffff; --ink:#1b2430; --muted:#5b6675; --line:#dde2e8;
+    --accent:#1f6feb; --accent-soft:#e6efff; --dim:.28;
+    --ga:#1a7f37; --preview:#9a6700; --verify:#6e7781; --na:#8c959f; --build:#bc4c00;
+    --k-snowflake:#29b5e8; --k-cloud:#ff9900; --k-partner:#8250df; --k-external:#57606a; --k-pattern:#bc4c00;
+  }
+  [data-theme="dark"]{
+    --bg:#0f141a; --panel:#171e26; --ink:#e6edf3; --muted:#9aa6b2; --line:#2a3440;
+    --accent:#58a6ff; --accent-soft:#1b2a3d;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+  header h1{font-size:17px;margin:0 12px 0 0;font-weight:650}
+  select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
+  button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .spacer{flex:1}
+  main{display:grid;grid-template-columns:1fr 330px;gap:0;min-height:calc(100vh - 60px)}
+  #board{padding:18px 20px;overflow:auto}
+  .summary{color:var(--muted);max-width:920px;margin:0 0 14px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+  .chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 11px;cursor:pointer;font-size:12.5px}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:10px 0 6px}
+  .grid{display:grid;grid-template-columns:repeat(var(--cols,6),minmax(150px,1fr));gap:10px}
+  .col{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+  .col h3,.band h3{margin:0 0 2px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .band{margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px}
+  .band .row{display:flex;flex-wrap:wrap;gap:8px}
+  .band .card{flex:1 1 180px}
+  .card{position:relative;border:1px solid var(--line);border-left:4px solid var(--k-external);border-radius:8px;padding:8px 9px;background:var(--bg);cursor:pointer;transition:opacity .15s,box-shadow .15s}
+  .card:hover{box-shadow:0 0 0 2px var(--accent-soft)}
+  .card.sel{box-shadow:0 0 0 2px var(--accent)}
+  .card.dim{opacity:var(--dim)}
+  .card .n{font-weight:600;font-size:13px}
+  .card .s{font-size:11px;margin-top:3px;display:flex;gap:6px;align-items:center;color:var(--muted)}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .step{position:absolute;top:-8px;right:-8px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;border-radius:999px;min-width:20px;height:20px;display:grid;place-items:center;padding:0 5px}
+  .k-snowflake{border-left-color:var(--k-snowflake)} .k-cloud{border-left-color:var(--k-cloud)}
+  .k-partner{border-left-color:var(--k-partner)} .k-external{border-left-color:var(--k-external)} .k-pattern{border-left-color:var(--k-pattern);border-left-style:dashed}
+  aside{border-left:1px solid var(--line);background:var(--panel);padding:18px;overflow:auto}
+  aside h2{font-size:15px;margin:0 0 6px}
+  aside p{margin:6px 0}
+  aside .meta{font-size:12px;color:var(--muted)}
+  aside a{color:var(--accent);word-break:break-all}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin-top:14px}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+  .uc{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0;cursor:pointer;background:var(--bg)}
+  .uc.on{border-color:var(--accent);background:var(--accent-soft)}
+  .uc b{font-size:13px}
+  .uc div{font-size:12px;color:var(--muted)}
+  footer{font-size:11.5px;color:var(--muted);margin-top:16px;max-width:920px}
+  @media (max-width:1100px){ main{grid-template-columns:1fr} aside{border-left:0;border-top:1px solid var(--line)} .grid{grid-template-columns:repeat(3,minmax(150px,1fr))} }
+  @media (max-width:640px){ .grid{grid-template-columns:1fr 1fr} }
+</style>
+</head>
+<body>
+<header>
+  <h1>❄ Snowflake Reference Architectures</h1>
+  <label>Board <select id="boardSel"></select></label>
+  <span class="spacer"></span>
+  <button id="themeBtn" type="button">Dark</button>
+</header>
+<main>
+  <section id="board"></section>
+  <aside id="side"></aside>
+</main>
+<script>
+const BOARDS = /*__BOARDS__*/[];
+const STATUS = {ga:{c:'var(--ga)',t:'GA'},preview:{c:'var(--preview)',t:'Preview'},verify:{c:'var(--verify)',t:'Verify status'},'n/a':{c:'var(--na)',t:'Non-Snowflake'},build:{c:'var(--build)',t:'You build this'}};
+const KIND = {snowflake:'Snowflake',cloud:'Cloud (AWS)',partner:'Partner',external:'Customer system',pattern:'Pattern you build'};
+let state = {board:null, domain:null, uc:null, sel:null};
+
+function store(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v);}catch(e){ return null; } }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function init(){
+  const sel = document.getElementById('boardSel');
+  BOARDS.forEach(b=>{ const o=document.createElement('option'); o.value=b.board.id; o.textContent = b.board.type==='capability' ? `Capability · ${b.board.title}` : `${b.board.industry} · ${b.board.cloud.toUpperCase()}`; sel.appendChild(o); });
+  const q = new URLSearchParams(location.search);
+  const want = q.get('board') || BOARDS[0]?.board.id;
+  sel.value = want; sel.onchange = ()=>{ setBoard(sel.value); };
+  const th = q.get('theme') || document.documentElement.dataset.theme || store('sra-theme') || 'light'; setTheme(th);
+  document.getElementById('themeBtn').onclick = ()=> setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+  setBoard(want);
+}
+function setTheme(t){ document.documentElement.dataset.theme=t; document.getElementById('themeBtn').textContent = t==='dark'?'Light':'Dark'; store('sra-theme',t); }
+function setBoard(id){ state={board:BOARDS.find(b=>b.board.id===id)||BOARDS[0],domain:null,uc:null,sel:null}; render(); }
+
+function activeSet(){
+  const B=state.board;
+  if(state.uc){ const u=B.use_cases.find(x=>x.id===state.uc); return {ids:new Set(u.path), order:u.path}; }
+  if(state.domain){ return {ids:new Set(B.components.filter(c=>(c.domains||[]).includes(state.domain)).map(c=>c.id)), order:null}; }
+  return null;
+}
+function card(c, act){
+  const st = STATUS[c.status]||STATUS.verify;
+  const dim = act && !act.ids.has(c.id) ? ' dim':'';
+  const sel = state.sel===c.id ? ' sel':'';
+  const step = act && act.order ? act.order.indexOf(c.id) : -1;
+  return `<div class="card k-${c.kind}${dim}${sel}" data-id="${c.id}" tabindex="0">
+    ${step>=0?`<span class="step">${step+1}</span>`:''}
+    <div class="n">${esc(c.name)}</div>
+    <div class="s"><span class="dot" style="background:${st.c}"></span>${st.t}</div></div>`;
+}
+function render(){
+  const B=state.board, b=B.board, act=activeSet();
+  const cols = B.layers.slice().sort((x,y)=>x.order-y.order).map(L=>`<div class="col"><h3>${esc(L.name)}</h3>${B.components.filter(c=>c.layer===L.id).map(c=>card(c,act)).join('')}</div>`).join('');
+  const bands = B.bands.map(L=>`<div class="band"><h3>${esc(L.name)}</h3><div class="row">${B.components.filter(c=>c.layer===L.id).map(c=>card(c,act)).join('')}</div></div>`).join('');
+  const chips = `<div class="chips"><span class="chip ${!state.domain&&!state.uc?'on':''}" data-dom="">${b.type==='capability'?'All themes':'All domains'}</span>${B.domains.map(d=>`<span class="chip ${state.domain===d.id?'on':''}" data-dom="${d.id}">${esc(d.name)}</span>`).join('')}</div>`;
+  document.getElementById('board').innerHTML = `
+    <p class="summary"><b>${esc(b.title)}</b> — ${esc(b.summary)}</p>
+    <div class="lbl">${b.type==='capability'?'Highlight a theme':'Highlight a business domain'}</div>${chips}
+    <div class="grid" style="--cols:${B.layers.length}">${cols}</div>${bands}
+    <div class="legend">
+      ${[['snowflake','Snowflake'],['cloud','Cloud provider'],['partner','Partner tool'],['external','Customer system'],['pattern','Pattern you build']].filter(([k])=>B.components.some(c=>c.kind===k)).map(([k,t])=>`<span><i class="sw" style="background:var(--k-${k})"></i>${t}</span>`).join('')}
+      <span><i class="dot" style="background:var(--ga)"></i>GA</span>
+      <span><i class="dot" style="background:var(--preview)"></i>Preview</span>
+      <span><i class="dot" style="background:var(--verify)"></i>Status not yet verified</span>
+    </div>
+    <footer>v${esc(b.version)} · last reviewed ${esc(b.last_reviewed)} · ${esc(b.disclaimer)}</footer>`;
+  document.querySelectorAll('.chip').forEach(el=>el.onclick=()=>{ state.domain=el.dataset.dom||null; state.uc=null; render(); });
+  document.querySelectorAll('.card').forEach(el=>{ el.onclick=()=>{ state.sel=el.dataset.id; render(); }; el.onkeydown=e=>{ if(e.key==='Enter') el.click(); }; });
+  side();
+  try{ const q=new URLSearchParams(location.search); q.set('board',b.id); history.replaceState(null,'','?'+q.toString()); }catch(e){}
+}
+function side(){
+  const B=state.board, el=document.getElementById('side');
+  let html='';
+  if(state.sel){
+    const c=B.components.find(x=>x.id===state.sel), st=STATUS[c.status]||STATUS.verify;
+    const doms=(c.domains||[]).map(d=>B.domains.find(x=>x.id===d)?.name).filter(Boolean).join(', ');
+    html+=`<h2>${esc(c.name)}</h2>
+      <p class="meta">${esc(KIND[c.kind]||c.kind)} · <span style="color:${st.c}">● ${st.t}</span></p>
+      <p>${esc(c.why)}</p>
+      ${c.status_note?`<p class="meta">${esc(c.status_note)}</p>`:''}
+      ${c.docs?`<p><a href="${esc(c.docs)}" target="_blank" rel="noopener">Snowflake docs ↗</a></p>`:(c.kind==='snowflake'?'<p class="meta">Docs link not yet added.</p>':'')}
+      ${doms?`<p class="meta">Used in: ${esc(doms)}</p>`:''}
+      <p><button type="button" id="clr">Close</button></p><hr style="border:0;border-top:1px solid var(--line)">`;
+  }
+  html+=`<h2>Use cases</h2><p class="meta">Pick one to number its path across the board.</p>`+
+    B.use_cases.map(u=>`<div class="uc ${state.uc===u.id?'on':''}" data-uc="${u.id}"><b>${esc(u.name)}</b><div>${esc(u.outcome)}</div></div>`).join('');
+  el.innerHTML=html;
+  el.querySelectorAll('.uc').forEach(x=>x.onclick=()=>{ state.uc = state.uc===x.dataset.uc?null:x.dataset.uc; state.domain=null; render(); });
+  const clr=document.getElementById('clr'); if(clr) clr.onclick=()=>{ state.sel=null; render(); };
+}
+init();
+</script>
+</body>
+</html>

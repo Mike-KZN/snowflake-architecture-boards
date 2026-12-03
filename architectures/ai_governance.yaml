@@ -1,0 +1,333 @@
+# Snowflake Capability Board — AI-Native Data Engineering & Governance
+# Original work for the "Snowflake Brain" project. Not derived from any vendor's board content.
+# Status values: ga | preview | verify | build   (verify = not yet checked; build = a pattern you build yourself)
+# Every status and docs link below was checked against Snowflake docs, release notes or blogs on 2026-12-03.
+# Demonstrator data is synthetic. Customer systems use generic names (no vendor logos or client references).
+
+board:
+  id: ai_governance
+  type: capability
+  title: AI-Native Data Engineering & Governance
+  sector: Cross-industry
+  industry: Capability
+  cloud: any
+  version: 0.1.0
+  last_reviewed: 2026-12-03
+  reviewed_by: Snowflake Brain
+  summary: >
+    How Snowflake governs data, grounds AI in approved business meaning, runs AI decisions on every
+    row inside the pipeline, and then governs the AI itself. The demonstrator is data-quality incident
+    triage on synthetic ticket data: classify the root cause, score the impact, flag possible governance
+    violations, and route each record by confidence, with a full audit trail.
+  disclaimer: >
+    Illustrative pattern, not a design for a specific client. Several components are in preview.
+    Snowflake Decision currently needs cross-region inference to AWS US or global, which can rule it
+    out where data must be processed in-country. Benchmarks are vendor-reported; measure accuracy on
+    your own labelled data before automating any decision.
+
+layers:
+  - { id: signals,     name: "Signals", order: 1 }
+  - { id: govern_data, name: "Govern the data", order: 2 }
+  - { id: ground,      name: "Ground the AI", order: 3 }
+  - { id: decide,      name: "Decide in the pipeline", order: 4 }
+  - { id: act,         name: "Act", order: 5 }
+
+bands:
+  - { id: govern_ai, name: "Govern the AI (oversight, cost, security, evaluation, audit)" }
+
+domains:
+  - { id: dq_incidents,  name: "Data quality incident triage" }
+  - { id: metadata,      name: "Metadata & glossary enrichment" }
+  - { id: agent_context, name: "Governed agent answers" }
+  - { id: ai_oversight,  name: "AI oversight, cost & audit" }
+
+components:
+  # ---------------- Signals ----------------
+  - id: src_incidents
+    name: Incident tickets (ITSM, synthetic)
+    layer: signals
+    kind: external
+    status: n/a
+    why: Free-text incident descriptions about pipeline and data failures; the main input to the triage demonstrator.
+    domains: [dq_incidents]
+  - id: src_work_items
+    name: Work items (issue tracker, synthetic)
+    layer: signals
+    kind: external
+    status: n/a
+    why: Engineering tickets and change requests; used to link incidents to recent changes.
+    domains: [dq_incidents]
+  - id: dmf
+    name: Data metric functions & expectations
+    layer: signals
+    kind: snowflake
+    status: ga
+    status_note: DMFs GA 29 Jul-1 Aug 2024 (release 8.28); expectations GA Aug 2025; schema-level DMFs GA Apr 2026.
+    docs: https://docs.snowflake.com/sql-reference/functions-data-metric
+    why: Built-in and custom data quality checks; failed checks become structured incident signals.
+    domains: [dq_incidents]
+  - id: event_tables
+    name: Event tables (pipeline logs & traces)
+    layer: signals
+    kind: snowflake
+    status: verify
+    why: Logs and traces from procedures, tasks and pipelines; failure messages feed root-cause classification.
+    domains: [dq_incidents]
+
+  # ---------------- Govern the data ----------------
+  - id: horizon
+    name: Horizon Catalog
+    layer: govern_data
+    kind: snowflake
+    status: ga
+    status_note: Platform catalog and governance suite; individual Horizon features have their own dates.
+    docs: https://docs.snowflake.com/en/user-guide/snowflake-horizon
+    why: One catalog for discovery, classification, policies and lineage across the account.
+    domains: [metadata, agent_context]
+  - id: classification
+    name: Sensitive data classification
+    layer: govern_data
+    kind: snowflake
+    status: ga
+    status_note: Automatic classification of a database GA 25-28 Aug 2025 (release 9.25). Metadata-based recommendations in public preview since 2 Jul 2026.
+    docs: https://docs.snowflake.com/en/release-notes/2025/9_25
+    why: Tags sensitive columns so policies apply before any AI sees the data.
+    domains: [metadata, agent_context]
+  - id: policies
+    name: Masking & row access policies
+    layer: govern_data
+    kind: snowflake
+    status: ga
+    status_note: Long-standing GA features (pre-2024; original dates not re-checked). Tag-based data protection policies in public preview since 21 Jul 2026.
+    docs: https://docs.snowflake.com/en/user-guide/security-column-intro
+    why: Column masking and row filtering that agents and AI functions inherit, because they run as the calling role.
+    domains: [agent_context]
+  - id: access_history
+    name: Access history
+    layer: govern_data
+    kind: snowflake
+    status: verify
+    docs: https://docs.snowflake.com/en/user-guide/access-history
+    why: Records which data each statement read or wrote (Enterprise Edition or higher); evidence for audits.
+    domains: [ai_oversight]
+
+  # ---------------- Ground the AI ----------------
+  - id: semantic_views
+    name: Semantic Views
+    layer: ground
+    kind: snowflake
+    status: ga
+    status_note: Defining semantic views GA Jun 2025 (Summit); querying GA 25-28 Aug 2025 (release 9.25).
+    docs: https://docs.snowflake.com/en/user-guide/views-semantic/overview
+    why: The executable metric layer, so agents compute governed numbers rather than guessing SQL.
+    domains: [agent_context]
+  - id: business_ontology
+    name: Business Ontology
+    layer: ground
+    kind: snowflake
+    status: preview
+    status_note: Announced 3 Nov 2026 (Expedition); private preview with limited-access docs; Snowflake says public preview soon.
+    docs: https://docs.snowflake.com/LIMITEDACCESS/snowflake-horizon/business-ontology
+    why: Steward-approved business concepts and relationships; approved meaning overrides inferred context.
+    domains: [agent_context, metadata]
+  - id: cortex_sense
+    name: Cortex Sense
+    layer: ground
+    kind: snowflake
+    status: verify
+    status_note: Announced 2026; Snowflake blogs (Nov 2026) say public preview soon. Not yet available to plan on.
+    why: Infers business context from query history, dashboards and dbt models for data nobody has modelled yet.
+    domains: [agent_context, metadata]
+  - id: cortex_search
+    name: Cortex Search
+    layer: ground
+    kind: snowflake
+    status: ga
+    status_note: GA service (original GA date not re-checked); multi-index and other updates GA 12 Mar 2026; batch search GA 18 May 2026.
+    docs: https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-search/cortex-search-overview
+    why: Retrieval over runbooks, policies and past incident write-ups for agents.
+    domains: [agent_context, dq_incidents]
+
+  # ---------------- Decide in the pipeline ----------------
+  - id: dynamic_tables
+    name: Dynamic Tables
+    layer: decide
+    kind: snowflake
+    status: ga
+    status_note: GA 29 Apr 2024.
+    docs: https://docs.snowflake.com/en/user-guide/dynamic-tables-intro
+    why: Keeps the incident feature table and routed queues fresh without hand-built orchestration.
+    domains: [dq_incidents]
+  - id: snowflake_decision
+    name: Snowflake Decision (AI_COMPLETE)
+    layer: decide
+    kind: snowflake
+    status: preview
+    status_note: Private preview 7 Oct 2026; public preview 20 Nov 2026; no GA date. Needs CORTEX_ENABLED_CROSS_REGION = AWS_US, AWS_GLOBAL or ANY_REGION. Guardrails and streaming not supported; max 64 questions per request.
+    docs: https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-decision
+    why: One call per record answers several typed questions (choice, score, noul) with probabilities, at a low per-token price.
+    domains: [dq_incidents, metadata]
+  - id: ai_classify
+    name: AI_CLASSIFY
+    layer: decide
+    kind: snowflake
+    status: ga
+    status_note: GA 4 Nov 2025 with the Cortex AI Functions GA; document classification in public preview since 13 May 2026.
+    docs: https://docs.snowflake.com/en/release-notes/2025/other/2025-11-04-cortex-aisql-operators-ga
+    why: The GA baseline to compare Decision against, and the fallback where preview features aren't allowed.
+    domains: [dq_incidents, metadata]
+  - id: cortex_training
+    name: Cortex Training
+    layer: decide
+    kind: snowflake
+    status: preview
+    status_note: Announced Summit Jun 2026; preview per release notes 30 Oct 2026.
+    why: Option to post-train an open-weight model if off-the-shelf decision accuracy isn't good enough.
+    domains: [ai_oversight]
+  - id: routing
+    name: Confidence-based routing
+    layer: decide
+    kind: pattern
+    status: build
+    why: Policy thresholds send each record to auto-apply, human review or reject, driven by model probabilities.
+    domains: [dq_incidents, metadata]
+  - id: decision_framework
+    name: Decision framework tables
+    layer: decide
+    kind: pattern
+    status: build
+    why: Rules, policies, model registry, executions and reviews held as data, so prompts and thresholds are configured, versioned and auditable.
+    domains: [dq_incidents, metadata, ai_oversight]
+
+  # ---------------- Act ----------------
+  - id: steward_review
+    name: Steward review & override app
+    layer: act
+    kind: pattern
+    status: build
+    why: A small app (e.g. Streamlit in Snowflake) where stewards confirm or override low-confidence decisions; overrides become new labels.
+    domains: [dq_incidents, metadata]
+  - id: ticket_writeback
+    name: Ticket updates back to ITSM
+    layer: act
+    kind: external
+    status: n/a
+    why: Category, priority and assignment group written back to the ticket system.
+    domains: [dq_incidents]
+  - id: cortex_agents
+    name: Cortex Agents
+    layer: act
+    kind: snowflake
+    status: ga
+    status_note: GA 4 Nov 2025.
+    docs: https://docs.snowflake.com/en/release-notes/2025/other/2025-11-04-cortex-agents
+    why: Agents that answer governance questions using semantic views, ontology and search as tools.
+    domains: [agent_context]
+  - id: cowork
+    name: Snowflake CoWork
+    layer: act
+    kind: snowflake
+    status: ga
+    status_note: Formerly Snowflake Intelligence (GA 4 Nov 2025); renamed Snowflake CoWork on 2 Jun 2026. Some newer CoWork features are in preview.
+    docs: https://docs.snowflake.com/en/release-notes/2025/other/2025-11-04-snowflake-intelligence
+    why: Where stewards and business users ask questions of the governed estate in plain language.
+    domains: [agent_context]
+  - id: coco
+    name: Snowflake CoCo
+    layer: act
+    kind: snowflake
+    status: ga
+    status_note: CoCo in Snowsight GA 9 Mar 2026 (as Cortex Code); CoCo Desktop GA 21 Jul 2026; renamed CoCo Jun 2026. MCP, plugins and Agent SDK features may still be preview.
+    docs: https://docs.snowflake.com/en/release-notes/2026/other/2026-03-09-cortex-code-snowsight-ga
+    why: AI-assisted engineering to build and maintain the decision framework, DMFs and pipelines.
+    domains: [dq_incidents, metadata]
+  - id: coco_automations
+    name: CoCo automations
+    layer: act
+    kind: snowflake
+    status: ga
+    status_note: Public preview 21 Aug 2026; GA 2 Nov 2026 in CoCo CLI and Snowsight. Cloud automations in CoCo Desktop in preview since 3 Nov 2026.
+    docs: https://docs.snowflake.com/en/user-guide/cortex-code/cortex-code-automations
+    why: Scheduled, unattended runs, e.g. a weekly decision-accuracy and AI-spend review.
+    domains: [ai_oversight]
+
+  # ---------------- Govern the AI (band) ----------------
+  - id: ai_governance
+    name: AI Governance page
+    layer: govern_ai
+    kind: snowflake
+    status: preview
+    status_note: Preview 19 Nov 2026. Dashboard covers CoCo and Cortex Agents usage; check whether AI_COMPLETE pipeline calls are covered before relying on it.
+    docs: https://docs.snowflake.com/en/user-guide/ai-governance
+    why: Account-wide Snowsight page to govern and audit AI usage, agent activity and data exposure.
+    domains: [ai_oversight, agent_context]
+  - id: ai_gateway
+    name: Cortex AI Gateway
+    layer: govern_ai
+    kind: snowflake
+    status: ga
+    status_note: Preview 15 Sep 2026; inference, observability and cost management GA 3 Nov 2026. Tools and trace analytics still preview. USAGE is granted to PUBLIC by default.
+    docs: https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-ai-gateway
+    why: One governed entry point for AI clients and agents, with model access, cost attribution and usage monitoring.
+    domains: [ai_oversight]
+  - id: guardrails
+    name: Cortex AI Guardrails
+    layer: govern_ai
+    kind: snowflake
+    status: ga
+    status_note: GA 20 Apr 2026 (CoCo); extended to CoWork and Cortex Agents 14 May 2026. Snowflake Decision rejects guardrail requests, so pipelines need their own input controls.
+    docs: https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-ai-guardrails
+    why: Run-time protection against prompt injection and jailbreaks for agents, with LOG mode before BLOCK.
+    domains: [agent_context, ai_oversight]
+  - id: ai_eval
+    name: AI Function Evaluation
+    layer: govern_ai
+    kind: snowflake
+    status: preview
+    status_note: Public preview 21 Sep 2026. Needs a versioned SNOWFLAKE.ML.DATASET as the labelled input.
+    docs: https://docs.snowflake.com/en/user-guide/snowflake-cortex/ai-function-studio
+    why: Repeatable accuracy, cost and token measurement of an AI call against labelled data, e.g. Decision vs AI_CLASSIFY.
+    domains: [ai_oversight, dq_incidents]
+  - id: usage_views
+    name: AI usage history views
+    layer: govern_ai
+    kind: snowflake
+    status: ga
+    status_note: CORTEX_AISQL_USAGE_HISTORY (ACCOUNT_USAGE) GA 1 Dec 2025.
+    docs: https://docs.snowflake.com/en/release-notes/feature-releases-2025
+    why: Token and credit consumption per AI function call, for cost attribution of pipeline AI.
+    domains: [ai_oversight]
+  - id: decision_audit
+    name: Decision audit & gold-label set
+    layer: govern_ai
+    kind: pattern
+    status: build
+    why: Inputs (or governed references), questions, model id and version, outputs, overrides, plus an independently labelled test set.
+    domains: [ai_oversight, dq_incidents]
+
+use_cases:
+  - id: uc_dq_triage
+    name: Data quality incident triage & routing
+    domain: dq_incidents
+    path: [src_incidents, dmf, dynamic_tables, snowflake_decision, routing, decision_framework, steward_review, ticket_writeback]
+    outcome: Every incident gets a root cause, an impact score and a governance-violation probability; only low-confidence ones reach a human.
+  - id: uc_decision_eval
+    name: Prove the model before trusting it
+    domain: ai_oversight
+    path: [decision_audit, ai_eval, snowflake_decision, ai_classify, decision_framework]
+    outcome: Accuracy, cost and consistency measured on labelled data, and routing thresholds set from evidence rather than vendor benchmarks.
+  - id: uc_metadata
+    name: Metadata & glossary enrichment
+    domain: metadata
+    path: [horizon, classification, snowflake_decision, business_ontology, steward_review, decision_framework]
+    outcome: Unmapped assets get suggested domains, glossary terms and owners; stewards approve before anything becomes official.
+  - id: uc_governed_agent
+    name: Governed answers for stewards
+    domain: agent_context
+    path: [policies, semantic_views, business_ontology, cortex_search, cortex_agents, cowork, guardrails, ai_governance]
+    outcome: Stewards ask about incidents and data quality in plain language and get answers built on approved definitions, within their access rights.
+  - id: uc_ai_spend
+    name: AI spend & usage oversight
+    domain: ai_oversight
+    path: [ai_gateway, usage_views, ai_governance, coco_automations]
+    outcome: A scheduled weekly review of AI usage, cost by workload and agent activity, delivered without manual queries.

@@ -1,0 +1,19 @@
+{
+  "boards": [
+    {
+      "id": "life_insurance_aws",
+      "file": "life_insurance_aws.yaml",
+      "sector": "Financial Services",
+      "industry": "Life Insurance",
+      "cloud": "aws"
+    },
+    {
+      "id": "ai_governance",
+      "file": "ai_governance.yaml",
+      "type": "capability",
+      "sector": "Cross-industry",
+      "industry": "Capability",
+      "cloud": "any"
+    }
+  ]
+}
