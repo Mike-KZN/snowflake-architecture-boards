@@ -71,3 +71,10 @@ and currently needs cross-region inference to AWS US or global, so check data-re
 Capability: Data products & sharing · Capability: FinOps & cost governance ·
 Retail banking · Short-term (P&C) insurance · Retail & CPG · Healthcare · Manufacturing · Telecom ·
 a vendor-neutral "Standard" board.
+
+## Licence
+
+- **Content** (board YAML in `architectures/`, `docs/`, README text): [CC BY 4.0](LICENSE-CONTENT.md)
+- **Code** (`tools/`, generated `dist/index.html`, workflow): [MIT](LICENSE)
+
+Snowflake is a trademark of Snowflake Inc. This project is independent and not affiliated with or endorsed by Snowflake.
