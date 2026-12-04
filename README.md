@@ -16,6 +16,7 @@ architectures/
   manifest.json              list of boards to build
   life_insurance_aws.yaml    industry board
   ai_governance.yaml         capability board: AI-Native Data Engineering & Governance
+  agentic_ai_economics.yaml  capability board: Agentic AI Economics
 docs/
   board-schema.md            the YAML contract
 tools/
@@ -32,7 +33,7 @@ pip install pyyaml
 python tools/build.py        # writes dist/index.html, fails on schema errors
 ```
 
-Open `dist/index.html`, or deep-link a board with `?board=life_insurance_aws&theme=dark` or `?board=ai_governance`.
+Open `dist/index.html`, or deep-link a board with `?board=life_insurance_aws&theme=dark` `?board=ai_governance` or `?board=agentic_ai_economics`.
 
 ## Publish on GitHub Pages
 
@@ -57,6 +58,24 @@ confidence routing, steward review app, audit and gold-label set). The first dem
 incident triage with Snowflake Decision on **synthetic** ticket data. Snowflake Decision is in public preview
 and currently needs cross-region inference to AWS US or global, so check data-residency rules first.
 
+## The Agentic AI economics board
+
+`agentic_ai_economics.yaml` shows how to keep agent workloads affordable without losing trust. The goal is the
+lowest **cost per trusted business outcome**, not the lowest cost per query. It uses the same five columns, with
+the decide column holding a four-tier router: no model (cache, rules, precomputed), verified SQL and semantic
+metrics, a small model, and a frontier model. Two bands cover governing the AI and AI FinOps.
+
+Key points checked on 4 Dec 2026:
+
+- Cortex AI Gateway (GA 3 Nov 2026) provides governed inference, traces, budgets and per-user quotas. It does
+  not decide whether a question needs a model at all, so the tier router is a pattern you build.
+- Agent identity is native: `SERVICE_AGENT` users (GA 23 Jul 2026) and the `agent_type` column in query history.
+- `QUERY_ATTRIBUTION_HISTORY` excludes warehouse idle time and queries of about 100 ms or less. Agents send many
+  short queries, so reconcile against `WAREHOUSE_METERING_HISTORY`.
+- Prompt caching is a major lever: in Omni's Sept 2026 benchmark it cut the Sonnet 5 bill by about 75%.
+
+Cost figures in its use cases are illustrative scenarios, not benchmarks.
+
 ## Keeping it honest
 
 - `status: ga` only after checking Snowflake release notes; otherwise `verify`.
@@ -68,7 +87,7 @@ and currently needs cross-region inference to AWS US or global, so check data-re
 
 ## Candidate next boards
 
-Capability: Data products & sharing · Capability: FinOps & cost governance ·
+Capability: Data products & sharing · Capability: FinOps for data platforms (warehouses, storage) ·
 Retail banking · Short-term (P&C) insurance · Retail & CPG · Healthcare · Manufacturing · Telecom ·
 a vendor-neutral "Standard" board.
 

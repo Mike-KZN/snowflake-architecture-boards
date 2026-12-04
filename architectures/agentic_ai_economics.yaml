@@ -1,0 +1,464 @@
+# Snowflake Capability Board — Agentic AI Economics
+# Original work for the "Snowflake Brain" project. Based on an internal discussion paper on agentic AI economics and
+# semantic engineering, checked against Snowflake docs, release notes and public benchmarks on 2026-12-04.
+# Status values: ga | preview | verify | build   (verify = not yet checked; build = a pattern you build yourself)
+# Cost figures in use cases are illustrative scenarios, not benchmarks. No client references.
+
+board:
+  id: agentic_ai_economics
+  type: capability
+  title: Agentic AI Economics
+  sector: Cross-industry
+  industry: Capability
+  cloud: any
+  version: 0.1.0
+  last_reviewed: '2026-12-04'
+  reviewed_by: Snowflake Brain (web check 4 Dec 2026)
+  summary: >
+    A cost-aware pattern for agents that query enterprise data. The aim is the lowest cost per trusted business outcome, not
+    the lowest cost per query: skip work that is not needed, answer from governed semantics and deterministic SQL first, send
+    only hard questions to large models, and measure spend against validated answers.
+  disclaimer: >
+    Capability pattern, not a design for a specific client. Cost figures in use cases are illustrative scenarios from the
+    source paper, not benchmarks. Feature status was checked against Snowflake documentation on 4 Dec 2026 and changes often.
+layers:
+- id: signals
+  name: Demand & signals
+  order: 1
+- id: govern_data
+  name: Govern the data
+  order: 2
+- id: ground
+  name: Ground the AI
+  order: 3
+- id: decide
+  name: Route & decide
+  order: 4
+- id: act
+  name: Execute & act
+  order: 5
+bands:
+- id: govern_ai
+  name: Govern the AI (identity, autonomy, evaluation, budgets)
+- id: finops
+  name: AI FinOps & observability (cost per trusted outcome)
+domains:
+- id: avoid
+  name: Avoid unnecessary execution
+- id: reuse
+  name: Reuse results
+- id: semantics
+  name: Externalise business logic
+- id: route
+  name: Right-size the model
+- id: measure
+  name: Cost per trusted outcome
+- id: trust
+  name: Trust & accountability
+components:
+- id: cortex_agents
+  name: Cortex Agents
+  layer: signals
+  kind: snowflake
+  status: ga
+  status_note: GA 4 Nov 2025.
+  docs: https://docs.snowflake.com/en/release-notes/2025/other/2025-11-04-cortex-agents
+  why: Snowflake-hosted agents that plan, call Cortex Analyst and Cortex Search, and run SQL. Their usage is reported in CORTEX_AGENT_USAGE_HISTORY.
+  domains:
+  - route
+  - trust
+- id: cowork
+  name: Snowflake CoWork
+  layer: signals
+  kind: snowflake
+  status: ga
+  status_note: Formerly Snowflake Intelligence (GA 4 Nov 2025); renamed Snowflake CoWork on 2 Jun 2026. CoWork requests are
+    recorded in SNOWFLAKE_COWORK_USAGE_HISTORY, not in the Cortex Agents usage view.
+  docs: https://docs.snowflake.com/en/release-notes/2025/other/2025-11-04-snowflake-intelligence
+  why: Business users ask questions in plain language; each question can fan out into many model calls and SQL statements.
+  domains:
+  - measure
+- id: ext_agents
+  name: External agents & MCP clients
+  layer: signals
+  kind: external
+  status: n/a
+  why: Third-party assistants and custom agents reaching data through MCP or APIs. Give them their own identity so their cost
+    and access can be attributed.
+  domains:
+  - trust
+  - measure
+- id: ai_gateway
+  name: Cortex AI Gateway
+  layer: decide
+  kind: snowflake
+  status: ga
+  status_note: 'Preview 15 Sep 2026; inference, observability and cost management GA 3 Nov 2026. Trace analytics still preview.
+    USAGE is granted to PUBLIC by default. It routes between approved models but does not decide whether a question needs
+    a model at all: that is the tier router''s job.'
+  docs: https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-ai-gateway
+  why: One governed endpoint for model inference, with model access control, MCP tool governance, request traces, budgets
+    and per-user quotas. Covers much of the paper's proposed control plane natively.
+  domains:
+  - route
+  - measure
+  - trust
+- id: router
+  name: Execution policy & tier router
+  layer: decide
+  kind: pattern
+  status: build
+  why: 'Decides the cheapest tier that meets the accuracy, latency, security and risk needs of each request: no model, verified
+    SQL, small model or frontier model. Escalates on evaluated reliability and business risk, not model size.'
+  domains:
+  - route
+  - avoid
+  - reuse
+- id: budgets
+  name: AI budgets & per-user quotas
+  layer: govern_ai
+  kind: snowflake
+  status: ga
+  status_note: Shared-resource budgets and per-user quotas GA 3 Nov 2026 with Cortex AI Gateway cost management.
+  docs: https://docs.snowflake.com/en/user-guide/snowflake-cortex/governance-and-availability/ai-cost-management-and-governance
+  why: Caps spend by team and blocks individual users at a limit, so a cheaper unit cost cannot quietly turn into a bigger
+    bill.
+  domains:
+  - measure
+- id: semantic_views
+  name: Semantic views
+  layer: ground
+  kind: snowflake
+  status: ga
+  status_note: Defining semantic views GA Jun 2025; querying GA Aug 2025. Semantic View Autopilot announced GA Feb 2026; level-of-detail
+    expressions in preview Nov 2026.
+  docs: https://docs.snowflake.com/en/user-guide/views-semantic/overview
+  why: Governed metrics, dimensions, joins and synonyms. A metric definition costs a few hundred tokens of context where a
+    schema dump costs tens of thousands, and it removes repeated reasoning about joins and formulas.
+  domains:
+  - semantics
+  - route
+- id: verified_queries
+  name: Verified queries
+  layer: ground
+  kind: snowflake
+  status: verify
+  status_note: Verified queries can be stored in semantic views (release note 5 Apr 2026). A verified query can guide generation
+    at runtime or serve as evaluation ground truth, but not both in the same run.
+  docs: https://docs.snowflake.com/en/release-notes/2026/other/2026-04-05-semantic-views-verified-queries
+  why: Approved question-and-SQL pairs that act as examples and regression tests. Measure coverage, reuse and pass rate, not
+    repository size.
+  domains:
+  - semantics
+  - reuse
+- id: horizon
+  name: Horizon Catalog & business context
+  layer: govern_data
+  kind: snowflake
+  status: ga
+  status_note: Platform catalog and governance suite; individual Horizon features have their own dates.
+  docs: https://docs.snowflake.com/en/user-guide/snowflake-horizon
+  why: Descriptions, classifications, lineage and glossary terms that tell agents what data means and which data they may
+    use.
+  domains:
+  - semantics
+  - trust
+- id: ontology
+  name: Enterprise ontology
+  layer: ground
+  kind: pattern
+  status: build
+  why: 'Optional: business entities and relationships above individual semantic views, so agents can reason across domains
+    without rediscovering them.'
+  domains:
+  - semantics
+- id: tier0
+  name: 'Tier 0: no model (cache, rules, precomputed)'
+  layer: decide
+  kind: pattern
+  status: build
+  why: Cached results, deterministic thresholds and precomputed tables answer repeat and rule-based questions with no inference
+    at all. The cheapest query is the one never run.
+  domains:
+  - avoid
+  - reuse
+- id: tier1
+  name: 'Tier 1: verified SQL & semantic metrics'
+  layer: decide
+  kind: snowflake
+  status: verify
+  docs: null
+  why: Known question shapes (metric + dimensions + filters + period) run as parameterised semantic queries, for example through
+    Cortex Analyst over a semantic view.
+  domains:
+  - semantics
+  - reuse
+- id: tier2
+  name: 'Tier 2: small model, bounded reasoning'
+  layer: decide
+  kind: partner
+  status: n/a
+  docs: https://omni.co/blog/toward-an-ai-harness-that-carries-its-own-weight
+  why: Intent classification and bounded analysis. In Omni's Sept 2026 test, GLM 5.3 Flash got 130 of 200 answers right for
+    $5.24, against 124 of 200 for $65.15 on Sonnet 5.
+  domains:
+  - route
+- id: tier3
+  name: 'Tier 3: frontier model, complex reasoning'
+  layer: decide
+  kind: partner
+  status: n/a
+  why: Reserved for novel, ambiguous or multi-step questions. No model in the Omni test passed 65% on its hard set, so risk-based
+    accuracy thresholds matter more than model choice.
+  domains:
+  - route
+  - trust
+- id: prompt_cache
+  name: Prompt caching
+  layer: decide
+  kind: partner
+  status: n/a
+  docs: https://omni.co/blog/toward-an-ai-harness-that-carries-its-own-weight
+  why: Missing from the source paper. In Omni's test, caching cut the Sonnet 5 bill from an estimated $255.88 to $65.15, about
+    75%. Stable context such as semantic definitions caches well.
+  domains:
+  - reuse
+  - route
+- id: warehouses
+  name: Warehouses (SQL execution)
+  layer: act
+  kind: snowflake
+  status: ga
+  status_note: Core Snowflake compute; long-standing GA.
+  docs: https://docs.snowflake.com/en/user-guide/warehouses
+  why: Agent workloads issue many small queries. Size and suspend warehouses for that pattern, and reconcile idle time, which
+    per-query attribution leaves out.
+  domains:
+  - measure
+- id: change_detect
+  name: Streams, Tasks & Dynamic Tables
+  layer: signals
+  kind: snowflake
+  status: ga
+  status_note: Dynamic Tables GA since Apr 2024; custom incremental dynamic tables GA Jul 2026.
+  docs: https://docs.snowflake.com/en/user-guide/dynamic-tables-intro
+  why: Detect material changes so agents investigate exceptions instead of polling every record. Also handle time-based conditions
+    where source records do not change.
+  domains:
+  - avoid
+- id: alerts
+  name: Alerts & business rules
+  layer: signals
+  kind: snowflake
+  status: verify
+  docs: null
+  why: Deterministic conditions that decide whether an agent runs at all.
+  domains:
+  - avoid
+- id: duckdb
+  name: DuckDB / MotherDuck (where justified)
+  layer: act
+  kind: partner
+  status: n/a
+  docs: https://motherduck.com/videos/ai-agents-semantic-layer/
+  why: 'Can be cheaper for small, local analytical workloads. Count data movement, freshness, security and residency before
+    claiming savings: the paper''s 70% figure is conditional.'
+  domains:
+  - route
+- id: apis
+  name: Approved APIs & MCP tools
+  layer: act
+  kind: external
+  status: n/a
+  why: Business systems an agent reads from or acts on. Each tool call adds cost and risk, so govern and log them.
+  domains:
+  - trust
+- id: evals
+  name: Evaluations & AI Observability
+  layer: govern_ai
+  kind: snowflake
+  status: ga
+  status_note: AI Observability GA 31 Jul 2025. Cortex Analyst evaluations score semantic views against their verified queries.
+  docs: https://docs.snowflake.com/release-notes/2025/other/2025-07-31-ai-observability-ga
+  why: Measure accuracy on a fixed question set before and after every change of model, prompt or semantics. Do not ask an
+    agent how confident it is; measure it.
+  domains:
+  - trust
+  - route
+- id: outcome_check
+  name: Outcome validation & human review
+  layer: act
+  kind: pattern
+  status: build
+  why: Checks each answer or action against rules and thresholds; routes exceptions and high-risk actions to a named person.
+  domains:
+  - trust
+  - measure
+- id: action
+  name: Trusted answer or authorised action
+  layer: act
+  kind: external
+  status: n/a
+  why: 'The unit that cost should be measured against: a validated answer or a successful business outcome.'
+  domains:
+  - measure
+- id: agent_identity
+  name: Agent identity (SERVICE_AGENT users)
+  layer: govern_ai
+  kind: snowflake
+  status: ga
+  status_note: SERVICE_AGENT user type GA 23 Jul 2026. External agents can also be marked through OAuth integrations with
+    IS_AGENTIC = TRUE.
+  docs: https://docs.snowflake.com/en/user-guide/agent-identity
+  why: Agents act under their own identity, so access and spend can be governed separately from people and ordinary service
+    users.
+  domains:
+  - trust
+  - measure
+- id: agent_type
+  name: agent_type & agents_info audit columns
+  layer: govern_data
+  kind: snowflake
+  status: ga
+  status_note: agent_type added to QUERY_HISTORY views from 27 Jul 2026 (CORTEX_AGENT, CORTEX_LITE_AGENT, EXTERNAL_AGENT).
+    ACCESS_HISTORY lists the chain of invoking agents.
+  docs: https://docs.snowflake.com/en/release-notes/2026/other/2026-07-27-query-history-agent-type-column
+  why: Tags every agent-initiated query natively, which replaces much of the custom correlation the paper proposes.
+  domains:
+  - measure
+  - trust
+- id: rbac
+  name: RBAC, masking & row access policies
+  layer: govern_data
+  kind: snowflake
+  status: ga
+  status_note: Long-standing GA features; masking and row access policies need Enterprise edition or higher.
+  docs: https://docs.snowflake.com/en/user-guide/security-row-intro
+  why: Agents see only what their role allows, whichever tier answers. Anything routed outside Snowflake needs equivalent
+    controls.
+  domains:
+  - trust
+- id: autonomy
+  name: Risk-tiered autonomy & approvals
+  layer: govern_ai
+  kind: pattern
+  status: build
+  why: Sets which actions an agent may take alone, which need confirmation, and the accuracy threshold each must meet.
+  domains:
+  - trust
+- id: query_cost
+  name: Query cost attribution views
+  layer: finops
+  kind: snowflake
+  status: ga
+  status_note: 'QUERY_ATTRIBUTION_HISTORY added 30 Aug 2024. It excludes warehouse idle time and queries of about 100 ms or
+    less: reconcile with WAREHOUSE_METERING_HISTORY, and use QUERY_METERING_HISTORY for adaptive warehouses.'
+  docs: https://docs.snowflake.com/en/sql-reference/account-usage/query_attribution_history
+  why: Per-query warehouse credits by user, tag and query hash. Agent traffic is many short queries, so the exclusions matter
+    more than they do for people.
+  domains:
+  - measure
+- id: ai_usage
+  name: AI usage views
+  layer: finops
+  kind: snowflake
+  status: ga
+  status_note: CORTEX_AGENT_USAGE_HISTORY GA 25 Feb 2026. Also SNOWFLAKE_COWORK_USAGE_HISTORY, CORTEX_ANALYST_USAGE_HISTORY,
+    CORTEX_AI_FUNCTIONS_USAGE_HISTORY, AI_GATEWAY_USAGE_HISTORY and USER_AI_USAGE_HISTORY. The agent view's SQL credit fields
+    exclude adaptive warehouses.
+  docs: https://docs.snowflake.com/en/user-guide/snowflake-cortex/governance-and-availability/ai-cost-management-and-governance
+  why: 'Token, tool and credit usage by service, user and agent: the inference side of cost per question.'
+  domains:
+  - measure
+- id: traces
+  name: Agent traces (AGENT_TRACE_TABLE)
+  layer: finops
+  kind: snowflake
+  status: ga
+  status_note: Part of Cortex AI Gateway observability, GA 3 Nov 2026. Clients can also send their own OpenTelemetry traces.
+  docs: https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-ai-gateway
+  why: 'Spans per request: models called, timing, tokens and errors. Links one business question to all the calls it triggered.'
+  domains:
+  - measure
+  - trust
+- id: cost_mart
+  name: AI FinOps cost mart
+  layer: finops
+  kind: pattern
+  status: build
+  why: 'A dimensional model joining agents, models, semantic assets, executions, costs and evaluations, to report cost per
+    validated answer and per successful outcome. Conceptual: grains and allocation rules need design.'
+  domains:
+  - measure
+use_cases:
+- id: uc_event
+  name: Investigate exceptions, not every record
+  domain: avoid
+  path:
+  - change_detect
+  - alerts
+  - router
+  - tier1
+  - tier2
+  - outcome_check
+  - action
+  outcome: Agents look only at records with a material change. The paper's scenario (2% of 100,000 accounts) cuts daily investigations
+    by 98%, before change-detection costs.
+- id: uc_tiered
+  name: Answer at the cheapest reliable tier
+  domain: route
+  path:
+  - ext_agents
+  - ai_gateway
+  - router
+  - tier0
+  - tier1
+  - semantic_views
+  - warehouses
+  - evals
+  outcome: Repeat and known questions never reach a large model; escalation is based on evaluated reliability and risk.
+- id: uc_semantic
+  name: Semantics as reusable knowledge
+  domain: semantics
+  path:
+  - horizon
+  - semantic_views
+  - verified_queries
+  - tier1
+  - evals
+  outcome: One governed metric serves many questions. Fivetran's Sept 2026 test found the semantic layer the only interface
+    with zero wrong join answers for both models tested, at the lowest cost per trusted answer.
+- id: uc_models
+  name: Right-size models with evals and caching
+  domain: route
+  path:
+  - ai_gateway
+  - tier2
+  - tier3
+  - prompt_cache
+  - evals
+  - budgets
+  outcome: Compare models on cost per correct answer for your own question set, cache stable context, and cap spend with budgets.
+- id: uc_cost
+  name: Report cost per trusted outcome
+  domain: measure
+  path:
+  - agent_identity
+  - agent_type
+  - ai_usage
+  - query_cost
+  - traces
+  - cost_mart
+  outcome: Inference, SQL credits, idle time and evaluation results joined per question, so spend is measured against validated
+    answers.
+- id: uc_action
+  name: Governed autonomous action
+  domain: trust
+  path:
+  - cortex_agents
+  - agent_identity
+  - rbac
+  - autonomy
+  - outcome_check
+  - action
+  outcome: Agents act only within their role and risk tier; consequential actions are confirmed by a person and logged.

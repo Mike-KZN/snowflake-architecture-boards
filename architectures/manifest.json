@@ -14,6 +14,14 @@
       "sector": "Cross-industry",
       "industry": "Capability",
       "cloud": "any"
+    },
+    {
+      "id": "agentic_ai_economics",
+      "file": "agentic_ai_economics.yaml",
+      "type": "capability",
+      "sector": "Cross-industry",
+      "industry": "Capability",
+      "cloud": "any"
     }
   ]
 }
