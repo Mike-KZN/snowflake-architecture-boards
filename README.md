@@ -17,6 +17,7 @@ architectures/
   life_insurance_aws.yaml    industry board
   ai_governance.yaml         capability board: AI-Native Data Engineering & Governance
   agentic_ai_economics.yaml  capability board: Agentic AI Economics
+  customer_science.yaml      capability board: Customer Science & Segmentation
 docs/
   board-schema.md            the YAML contract
 tools/
@@ -33,7 +34,7 @@ pip install pyyaml
 python tools/build.py        # writes dist/index.html, fails on schema errors
 ```
 
-Open `dist/index.html`, or deep-link a board with `?board=life_insurance_aws&theme=dark` `?board=ai_governance` or `?board=agentic_ai_economics`.
+Open `dist/index.html`, or deep-link a board with `?board=life_insurance_aws&theme=dark` `?board=ai_governance`, `?board=agentic_ai_economics` or `?board=customer_science`.
 
 ## Publish on GitHub Pages
 
@@ -75,6 +76,23 @@ Key points checked on 4 Dec 2026:
 - Prompt caching is a major lever: in Omni's Sept 2026 benchmark it cut the Sonnet 5 bill by about 75%.
 
 Cost figures in its use cases are illustrative scenarios, not benchmarks.
+
+## The Customer Science & Segmentation board
+
+`customer_science.yaml` shows how to move from rule-based CRM segments to customer science without losing
+explainability. It uses the same five columns plus two bands: governing the models, and measuring outcomes with
+holdout groups. The pattern keeps rule-based lifecycle and value segments as a governed, versioned layer, adds
+likelihood scores where they beat the rules, fixes conflicting records at the source, and writes only changed rows
+back to the CRM.
+
+Key points checked on 10 Dec 2026:
+
+- Online Feature Store went GA on 20 Oct 2026 on AWS and Azure only; the offline Feature Store has been GA since Sep 2024.
+- The Cortex Analyst docs recommend moving to Cortex Agents for new work.
+- Zero-copy CRM sharing is documented for one CRM vendor; check edition, region and licence before planning on it.
+
+Themes are informed by Davenport & Sterne, *The New Science of Customer Relationships* (Wiley, 2025). No wording or
+figures are taken from the book.
 
 ## Keeping it honest
 

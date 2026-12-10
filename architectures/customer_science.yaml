@@ -1,0 +1,528 @@
+# Snowflake Capability Board — Customer Science & Segmentation
+# Original work for the "Snowflake Brain" project. Themes informed by Davenport & Sterne, "The New Science of Customer
+# Relationships" (Wiley, 2025), and by lessons from a rule-based CRM segmentation build. No wording, figures or client
+# references are taken from either. Feature status checked against Snowflake docs and release notes on 2026-12-10.
+# Status values: ga | preview | verify | build   (verify = not yet checked; build = a pattern you build yourself)
+
+board:
+  id: customer_science
+  type: capability
+  title: Customer Science & Segmentation
+  sector: Cross-industry
+  industry: Capability
+  cloud: any
+  version: 0.1.0
+  last_reviewed: '2026-12-10'
+  reviewed_by: Snowflake Brain (web check 10 Dec 2026)
+  summary: >
+    How to move from rule-based customer segments to customer science on Snowflake: resolve one customer, fix data at the
+    source, keep segment rules as a governed and explainable layer, add likelihood scores where they beat the rules, and
+    prove value with holdout tests instead of activity counts. Segments and scores are written back to the CRM as
+    change-only deltas.
+  disclaimer: >
+    Capability pattern, not a design for a specific client. Feature status was checked against Snowflake documentation on
+    10 Dec 2026 and changes often. Personal data use must follow your consent records and local privacy law; regulated or
+    age-restricted products may have extra marketing rules that this board does not cover.
+layers:
+- id: signals
+  name: Customer signals
+  order: 1
+- id: govern_data
+  name: Govern the data
+  order: 2
+- id: ground
+  name: Ground the meaning
+  order: 3
+- id: decide
+  name: Segment, score & decide
+  order: 4
+- id: act
+  name: Activate
+  order: 5
+bands:
+- id: govern_ai
+  name: Govern the models (explainability, drift, consent)
+- id: measure
+  name: Measure outcomes (lift, not activity)
+domains:
+- id: identity
+  name: One customer
+- id: quality
+  name: Fix data at the source
+- id: lifecycle
+  name: Lifecycle segments
+- id: propensity
+  name: Likelihood scores
+- id: voice
+  name: Customer voice
+- id: activation
+  name: Activation & self-service
+- id: proof
+  name: Test & learn
+- id: trust
+  name: Trust & consent
+components:
+# ---------------- Customer signals ----------------
+- id: src_crm
+  name: CRM (leads, accounts, journeys)
+  layer: signals
+  kind: external
+  status: n/a
+  why: System of record for who is a prospect and who is a customer, and when a lead converted. Status fields often disagree
+    with behaviour; treat them as one signal, not the truth.
+  domains:
+  - identity
+  - lifecycle
+- id: src_engagement
+  name: Engagement channels (email, SMS, web, app)
+  layer: signals
+  kind: external
+  status: n/a
+  why: Opens, clicks, logins and visits. Keep them as dated events, not only rolling totals, or you cannot say what happened
+    in the 30 days before a conversion.
+  domains:
+  - propensity
+  - lifecycle
+- id: src_commerce
+  name: Purchases, registrations & loyalty
+  layer: signals
+  kind: external
+  status: n/a
+  why: Online and in-store purchases, product registrations and loyalty activity. Past behaviour is the strongest predictor
+    of future behaviour.
+  domains:
+  - lifecycle
+  - propensity
+- id: src_voice
+  name: Care cases, surveys & reviews (text)
+  layer: signals
+  kind: external
+  status: n/a
+  why: Free text from customers. Usually only counted; the reasons inside it are the richer signal.
+  domains:
+  - voice
+- id: zero_copy_crm
+  name: Zero-copy CRM data sharing
+  layer: signals
+  kind: snowflake
+  status: verify
+  status_note: Snowflake documents a Zero-Copy connector for Salesforce Data Cloud data products (catalog-linked databases).
+    Bidirectional sharing announced GA by Snowflake on 1 Apr 2024. Check edition, region and licence needs for your setup.
+  docs: https://docs.snowflake.com/en/user-guide/data-integration/zero-copy/about-salesforce-datacloud
+  why: Read CRM data in place instead of copying it through batch extracts, where the CRM vendor supports it.
+  domains:
+  - identity
+  - activation
+- id: openflow
+  name: Openflow connectors
+  layer: signals
+  kind: snowflake
+  status: ga
+  status_note: GA announced 30 May 2025 (BYOC or Snowflake-managed deployment). Check that a connector exists for each source.
+  docs: https://docs.snowflake.com/alias/openflow/about-openflow
+  why: Managed ingestion for SaaS sources, databases and event streams when zero-copy is not available.
+  domains:
+  - identity
+- id: dynamic_tables
+  name: Dynamic Tables
+  layer: signals
+  kind: snowflake
+  status: ga
+  status_note: GA 29 Apr 2024.
+  docs: https://docs.snowflake.com/en/user-guide/dynamic-tables-intro
+  why: Declarative, incremental refresh of channel facts and customer features, instead of hand-built full reloads.
+  domains:
+  - lifecycle
+  - propensity
+# ---------------- Govern the data ----------------
+- id: identity_res
+  name: Identity resolution & customer key
+  layer: govern_data
+  kind: pattern
+  status: build
+  why: One row per person with a stable surrogate key, an Unknown (-1) member, and a lead-to-account crosswalk. Resolve
+    identities before adding up activity, or every score inherits the duplicates.
+  domains:
+  - identity
+- id: dmfs
+  name: Data metric functions & expectations
+  layer: govern_data
+  kind: snowflake
+  status: ga
+  status_note: DMFs GA 29 Jul-1 Aug 2024 (release 8.28); expectations GA Aug 2025; schema-level DMFs GA Apr 2026.
+  docs: https://docs.snowflake.com/sql-reference/functions-data-metric
+  why: Measure null rates, orphan keys, duplicates and freshness on every load, so quality is a number and not a feeling.
+  domains:
+  - quality
+- id: conflict_queue
+  name: Status-vs-behaviour conflict queue
+  layer: govern_data
+  kind: pattern
+  status: build
+  why: Lists records whose CRM status contradicts what the customer did (a lead who already bought, a customer with no
+    purchase). Sent to the source owners to fix at entry, where a fix costs least.
+  domains:
+  - quality
+  - identity
+- id: horizon
+  name: Horizon Catalog & business context
+  layer: govern_data
+  kind: snowflake
+  status: ga
+  status_note: Platform catalog and governance suite; individual Horizon features have their own dates.
+  docs: https://docs.snowflake.com/en/user-guide/snowflake-horizon
+  why: Descriptions, classifications, lineage and glossary terms for customer tables, so people and agents know what each
+    field means and where it came from.
+  domains:
+  - trust
+- id: rbac
+  name: Masking & row access policies
+  layer: govern_data
+  kind: snowflake
+  status: ga
+  status_note: Long-standing GA features (original dates not re-checked); need Enterprise edition or higher.
+  docs: https://docs.snowflake.com/en/user-guide/security-row-intro
+  why: Hide contact details from analysts who do not need them and restrict rows by market or brand.
+  domains:
+  - trust
+- id: consent
+  name: Consent & suppression register
+  layer: govern_data
+  kind: pattern
+  status: build
+  why: Per-person, per-channel permissions and do-not-contact flags, applied before any segment or score is activated.
+  domains:
+  - trust
+# ---------------- Ground the meaning ----------------
+- id: rule_config
+  name: Segment rules & threshold config
+  layer: ground
+  kind: pattern
+  status: build
+  why: Cut-offs (days inactive, rank bands, minimum activity) held in a versioned table that the logic actually reads, not
+    hard-coded in SQL. Every change gets a version and a date.
+  domains:
+  - lifecycle
+- id: metric_ref
+  name: Metric reference & approvals
+  layer: ground
+  kind: pattern
+  status: build
+  why: 'One approved definition per metric (customer, active, converted, segment change) with owner, synonyms and caveats.
+    Prevents metric collision: two teams reporting different numbers for the same word.'
+  domains:
+  - trust
+  - activation
+- id: snapshot
+  name: Daily segment & score snapshot
+  layer: ground
+  kind: pattern
+  status: build
+  why: Customer x day fact with segment, prior segment, scores and change flags. Without history you cannot measure movement,
+    stability or the effect of a campaign.
+  domains:
+  - lifecycle
+  - proof
+- id: semantic_views
+  name: Semantic views
+  layer: ground
+  kind: snowflake
+  status: ga
+  status_note: Defining semantic views GA Jun 2025; querying GA Aug 2025. Level-of-detail expressions in preview from 2 Nov
+    2026.
+  docs: https://docs.snowflake.com/en/user-guide/views-semantic/overview
+  why: Customers, segments, channels and agreed metrics as a governed model that BI tools and Cortex Analyst query the same
+    way.
+  domains:
+  - activation
+  - trust
+- id: feature_store
+  name: Snowflake Feature Store
+  layer: ground
+  kind: snowflake
+  status: ga
+  status_note: GA 25 Sep 2024 in all regions. Online Feature Store GA 20 Oct 2026 on AWS and Azure only (not Google Cloud);
+    declarative feature store GA 21 Oct 2026.
+  docs: https://docs.snowflake.com/en/developer-guide/snowflake-ml/feature-store/overview
+  why: Point-in-time customer features (recency, login in last 30 days, care contact, lead age) reused by every model, so
+    training never sees the future.
+  domains:
+  - propensity
+# ---------------- Segment, score & decide ----------------
+- id: lifecycle_rules
+  name: Lifecycle segments (rules)
+  layer: decide
+  kind: pattern
+  status: build
+  why: Explainable labels such as prospect, new, active, lapsing and lapsed. Keep them for communication and reporting, but
+    test each cut-off against outcomes; rules seem logical without being proven.
+  domains:
+  - lifecycle
+- id: value_scores
+  name: Value scores (RFM-style)
+  layer: decide
+  kind: pattern
+  status: build
+  why: Recency, frequency and spend. Score everyone who has bought, not a narrow subset, and check that rank direction and
+    labels agree.
+  domains:
+  - lifecycle
+  - propensity
+- id: snowflake_ml
+  name: Snowflake ML (training & experiments)
+  layer: decide
+  kind: snowflake
+  status: ga
+  status_note: ML Experiments GA 19 Feb 2026. Notebooks and ML Jobs have their own release dates.
+  docs: https://docs.snowflake.com/release-notes/2026/other/2026-02-19-ml-experiments-ga
+  why: Train likelihood models (convert, buy again, lapse) on point-in-time features and compare runs. Prefer the simpler,
+    explainable model when the accuracy gap is small.
+  domains:
+  - propensity
+- id: model_registry
+  name: Model Registry
+  layer: decide
+  kind: snowflake
+  status: ga
+  status_note: GA 3 May 2024 (snowflake-ml-python 1.5.0).
+  docs: https://docs.snowflake.com/release-notes/2024/other/2024-05-03-snowflake-model-registry
+  why: Versioned models scored in SQL or Python next to the data, so batch scoring runs in the same pipeline as the segments.
+  domains:
+  - propensity
+- id: ai_sentiment
+  name: AI_SENTIMENT & AI_CLASSIFY
+  layer: decide
+  kind: snowflake
+  status: ga
+  status_note: AI_SENTIMENT GA 25 Jul 2025; Cortex AI Functions GA 4 Nov 2025. AI_SENTIMENT supports seven languages and is
+    region-limited without cross-region inference.
+  docs: https://docs.snowflake.com/en/user-guide/snowflake-cortex/ai-sentiment
+  why: Turn care and survey text into sentiment by aspect and reason codes that can become features and segment inputs.
+  domains:
+  - voice
+- id: nba
+  name: Next-best-action policy
+  layer: decide
+  kind: pattern
+  status: build
+  why: Combines segment, likelihood score, consent and contact fatigue into one recommended action per person, with the
+    reason recorded.
+  domains:
+  - activation
+  - propensity
+- id: cortex_analyst
+  name: Cortex Analyst
+  layer: decide
+  kind: snowflake
+  status: verify
+  status_note: Natural-language SQL over semantic views and a tool of Cortex Agents (GA 4 Nov 2025). The docs page (checked
+    10 Dec 2026) gives no GA date and says Snowflake recommends moving to Cortex Agents, so plan new work through agents.
+  docs: https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-analyst
+  why: Answers questions such as how many customers moved from active to lapsing this week, using the approved definitions.
+  domains:
+  - activation
+# ---------------- Activate ----------------
+- id: crm_delta
+  name: Change-only write-back to CRM
+  layer: act
+  kind: pattern
+  status: build
+  why: Hash the business columns and send only changed rows, excluding volatile ranks. Avoids rewriting every record daily
+    and keeps CRM audit history meaningful.
+  domains:
+  - activation
+- id: crm_target
+  name: CRM & marketing automation
+  layer: act
+  kind: external
+  status: n/a
+  why: Where segments and scores are used by journeys, sales and service. The model only has value once it changes what
+    these systems do.
+  domains:
+  - activation
+- id: cowork
+  name: Snowflake CoWork
+  layer: act
+  kind: snowflake
+  status: ga
+  status_note: Formerly Snowflake Intelligence (GA 4 Nov 2025); renamed Snowflake CoWork on 2 Jun 2026. Some newer features
+    are in preview.
+  docs: https://docs.snowflake.com/en/release-notes/2025/other/2025-11-04-snowflake-intelligence
+  why: Self-service questions for marketers on top of the semantic view and agents, with the SQL shown for each answer.
+  domains:
+  - activation
+- id: streamlit
+  name: Streamlit in Snowflake
+  layer: act
+  kind: snowflake
+  status: ga
+  status_note: Long-standing GA (original date not re-checked).
+  docs: https://docs.snowflake.com/en/developer-guide/streamlit/about-streamlit
+  why: Small apps for segment movement, threshold what-if analysis and data steward review of the conflict queue.
+  domains:
+  - activation
+  - quality
+- id: clean_rooms
+  name: Data Clean Rooms
+  layer: act
+  kind: snowflake
+  status: ga
+  status_note: GA 28 Mar 2024; all commercial regions 11 Jun 2024; Collaboration API GA 9 Apr 2026; Snowsight UI GA 24 Sep
+    2026.
+  docs: https://docs.snowflake.com/en/user-guide/cleanrooms/about
+  why: Match audiences and measure campaigns with media or retail partners without either side seeing the other's raw customer
+    data.
+  domains:
+  - trust
+  - proof
+# ---------------- Govern the models ----------------
+- id: ml_observability
+  name: ML Observability
+  layer: govern_ai
+  kind: snowflake
+  status: ga
+  status_note: Announced GA in all regions in a Snowflake blog (date not re-checked). Model monitors support regression and
+    binary classification, with segment columns.
+  docs: https://docs.snowflake.com/en/developer-guide/snowflake-ml/model-registry/model-observability
+  why: Tracks drift and accuracy of likelihood models by segment, so a model that stops working is caught before campaigns
+    do.
+  domains:
+  - propensity
+  - trust
+- id: stability
+  name: Segment stability & coverage monitor
+  layer: govern_ai
+  kind: pattern
+  status: build
+  why: Daily share of customers in each segment, share with no segment (N/A), and flips near cut-offs. Large swings without
+    a behaviour change point to the rules, not the customers.
+  domains:
+  - lifecycle
+  - quality
+- id: explain
+  name: Explanations & reason codes
+  layer: govern_ai
+  kind: pattern
+  status: build
+  why: Every segment and score carries the top reasons behind it (rule fired, strongest features), so front-line teams and
+    customers can be told why.
+  domains:
+  - trust
+- id: ethics_policy
+  name: Personalisation policy (creepy line)
+  layer: govern_ai
+  kind: pattern
+  status: build
+  why: Written rules on which data may drive which message, how sensitive inferences are handled, and how a customer can
+    opt out. Reviewed with legal before activation.
+  domains:
+  - trust
+# ---------------- Measure outcomes ----------------
+- id: holdouts
+  name: Holdout & test-and-learn design
+  layer: measure
+  kind: pattern
+  status: build
+  why: Keep a random control group out of each segment-driven action. Correlation shows who responds; only a holdout shows
+    what the action caused.
+  domains:
+  - proof
+- id: lift_mart
+  name: Outcome & lift mart
+  layer: measure
+  kind: pattern
+  status: build
+  why: Joins snapshots, actions and outcomes (conversion, repeat purchase, lapse) to report lift per segment and per action
+    against the holdout.
+  domains:
+  - proof
+- id: product_kpis
+  name: Data-product KPIs
+  layer: measure
+  kind: pattern
+  status: build
+  why: Judge the segmentation as a product by business results (conversions, retention, wasted contacts avoided), not by
+    pipelines delivered.
+  domains:
+  - proof
+use_cases:
+- id: uc_one_customer
+  name: One trusted customer record
+  domain: identity
+  path:
+  - src_crm
+  - zero_copy_crm
+  - identity_res
+  - dmfs
+  - conflict_queue
+  - streamlit
+  outcome: One row per person with a stable key; conflicting records go back to their owners instead of being patched
+    downstream every night.
+- id: uc_lifecycle
+  name: Governed lifecycle segments in the CRM
+  domain: lifecycle
+  path:
+  - src_commerce
+  - dynamic_tables
+  - identity_res
+  - rule_config
+  - lifecycle_rules
+  - value_scores
+  - snapshot
+  - crm_delta
+  - crm_target
+  outcome: Explainable segments with versioned thresholds and daily history, sent to the CRM as change-only deltas.
+- id: uc_propensity
+  name: Likelihood scores next to the segments
+  domain: propensity
+  path:
+  - src_engagement
+  - feature_store
+  - snowflake_ml
+  - model_registry
+  - ml_observability
+  - nba
+  - crm_delta
+  outcome: Prospects and customers ranked by likelihood to convert, buy again or lapse, monitored for drift and shown with
+    reason codes.
+- id: uc_voice
+  name: Customer voice as a signal
+  domain: voice
+  path:
+  - src_voice
+  - ai_sentiment
+  - feature_store
+  - lifecycle_rules
+  - explain
+  outcome: Reasons and sentiment from care and survey text become features and segment inputs instead of simple counts.
+- id: uc_self_service
+  name: Self-service segment questions
+  domain: activation
+  path:
+  - metric_ref
+  - snapshot
+  - semantic_views
+  - cortex_analyst
+  - cowork
+  outcome: Marketers ask about segment movement and channel mix in plain language and get answers using the approved definitions.
+- id: uc_test_learn
+  name: Prove the segments work
+  domain: proof
+  path:
+  - nba
+  - holdouts
+  - crm_target
+  - snapshot
+  - lift_mart
+  - product_kpis
+  outcome: Each segment-driven action is measured against a holdout group, so thresholds and models are tuned on lift, not
+    on response counts.
+- id: uc_partner
+  name: Privacy-safe partner measurement
+  domain: trust
+  path:
+  - consent
+  - rbac
+  - clean_rooms
+  - lift_mart
+  outcome: Audience matching and campaign measurement with partners without sharing raw customer data.

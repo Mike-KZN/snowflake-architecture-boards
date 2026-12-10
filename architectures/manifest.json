@@ -22,6 +22,14 @@
       "sector": "Cross-industry",
       "industry": "Capability",
       "cloud": "any"
+    },
+    {
+      "id": "customer_science",
+      "file": "customer_science.yaml",
+      "type": "capability",
+      "sector": "Cross-industry",
+      "industry": "Capability",
+      "cloud": "any"
     }
   ]
 }
