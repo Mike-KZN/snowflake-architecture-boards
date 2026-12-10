@@ -1,7 +1,7 @@
 # Snowflake Capability Board — Customer Science & Segmentation
 # Original work for the "Snowflake Brain" project. Themes informed by Davenport & Sterne, "The New Science of Customer
-# Relationships" (Wiley, 2025), and by lessons from a rule-based CRM segmentation build. No wording, figures or client
-# references are taken from either. Feature status checked against Snowflake docs and release notes on 2026-12-10.
+# Relationships" (Wiley, 2025), and by common industry practice. A generic reference example: no wording or figures from
+# the book and no client references. Feature status checked against Snowflake docs and release notes on 2026-12-10.
 # Status values: ga | preview | verify | build   (verify = not yet checked; build = a pattern you build yourself)
 
 board:
