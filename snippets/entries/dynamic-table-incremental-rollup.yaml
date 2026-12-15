@@ -1,0 +1,32 @@
+id: dynamic-table-incremental-rollup
+title: Daily roll-up as a Dynamic Table instead of a scheduled task
+use_case: transform
+features: [dynamic-tables]
+tooling: [sql]
+level: intermediate
+status: ga
+status_note: "Dynamic tables GA 29 Apr 2024 (release notes). REFRESH_MODE values checked against CREATE DYNAMIC TABLE on 2026-12-15."
+docs:
+  - https://docs.snowflake.com/en/sql-reference/sql/create-dynamic-table
+  - https://docs.snowflake.com/en/release-notes/2024/other/2024-04-29-dynamic-tables
+checked_against_docs: 2026-12-15
+tested_in_account: null
+summary: >
+  Declare the result you want and how fresh it must be. Snowflake schedules the refreshes, so there is
+  no stream, task or MERGE to maintain for this roll-up.
+snippet: |
+  CREATE OR REPLACE DYNAMIC TABLE analytics.daily_order_totals
+    TARGET_LAG = '15 minutes'
+    WAREHOUSE = transform_wh
+    REFRESH_MODE = AUTO
+  AS
+  SELECT order_date,
+         customer_id,
+         SUM(amount) AS total_amount,
+         COUNT(*)    AS order_count
+  FROM raw.orders
+  GROUP BY order_date, customer_id;
+notes:
+  - "TARGET_LAG minimum is 60 seconds; use DOWNSTREAM to refresh only when a dependent dynamic table needs it."
+  - "A dynamic table that reads another one needs a lag at least as long as the upstream table's."
+  - "REFRESH_MODE can't be changed later with ALTER DYNAMIC TABLE; recreate the table to change it."

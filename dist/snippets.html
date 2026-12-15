@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snowflake Snippets · by use case</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --panel:#ffffff; --ink:#1b2430; --muted:#5b6675; --line:#dde2e8;
+    --accent:#1f6feb; --accent-soft:#e6efff; --code:#f0f2f5;
+    --ga:#1a7f37; --preview:#9a6700; --verify:#6e7781; --warn:#bc4c00;
+  }
+  [data-theme="dark"]{ --bg:#0f141a; --panel:#171e26; --ink:#e6edf3; --muted:#9aa6b2; --line:#2a3440; --accent:#58a6ff; --accent-soft:#1b2a3d; --code:#0b1016; }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+  header h1{font-size:17px;margin:0 12px 0 0;font-weight:650}
+  nav a{color:var(--muted);text-decoration:none;padding:6px 10px;border-radius:8px}
+  nav a.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+  input,select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+  button{cursor:pointer}
+  .spacer{flex:1}
+  main{display:grid;grid-template-columns:240px 1fr;min-height:calc(100vh - 60px)}
+  #menu{border-right:1px solid var(--line);background:var(--panel);padding:14px 10px}
+  .uc{display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:8px;cursor:pointer;color:var(--ink)}
+  .uc:hover{background:var(--bg)} .uc.on{background:var(--accent);color:#fff}
+  .uc .n{font-variant-numeric:tabular-nums;opacity:.75}
+  .uc.empty{color:var(--muted)}
+  #content{padding:18px 22px;max-width:1100px}
+  .intro{color:var(--muted);margin:0 0 12px}
+  .filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+  .filters #q{min-width:240px;flex:1}
+  .filters label{display:inline-flex;gap:6px;align-items:center}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+  .chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:3px 10px;cursor:pointer;font-size:12px}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 10px}
+  .card{scroll-margin-top:80px}
+  .card.open{box-shadow:0 0 0 2px var(--accent)}
+  .card h2{font-size:15px;margin:0;cursor:pointer}
+  .card .sum{color:var(--muted);margin:4px 0 6px}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;font-size:11.5px}
+  .tag{border:1px solid var(--line);border-radius:6px;padding:1px 7px;color:var(--muted)}
+  .st{font-weight:600;border-color:currentColor}
+  .st-ga{color:var(--ga)} .st-preview{color:var(--preview)} .st-verify{color:var(--verify)}
+  .untested{color:var(--warn);border-color:currentColor}
+  .tested{color:var(--ga);border-color:currentColor}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;font:12.5px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;margin:10px 0 6px;position:relative}
+  .copy{float:right;font-size:12px;padding:3px 8px}
+  .detail ul{margin:6px 0 6px 18px;padding:0}
+  .detail a{color:var(--accent);word-break:break-all}
+  .meta{font-size:12px;color:var(--muted)}
+  .none{color:var(--muted);padding:30px 0}
+  footer{font-size:11.5px;color:var(--muted);margin-top:18px}
+  @media (max-width:800px){ main{grid-template-columns:1fr} #menu{border-right:0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:4px} }
+</style>
+</head>
+<body>
+<header>
+  <h1>❄ Snowflake Brain</h1>
+  <nav><a href="index.html">Reference architectures</a><a href="snippets.html" class="on">Snippets</a></nav>
+  <span class="spacer"></span>
+  <button id="themeBtn" type="button">Dark</button>
+</header>
+<main>
+  <div id="menu"></div>
+  <section id="content">
+    <p class="intro" id="intro"></p>
+    <div class="filters">
+      <input id="q" type="search" placeholder="Search title, summary, feature, SQL…" aria-label="Search">
+      <select id="tooling" aria-label="Tooling"><option value="">All tooling</option></select>
+      <select id="level" aria-label="Level"><option value="">All levels</option></select>
+      <select id="status" aria-label="Status"><option value="">Any status</option><option value="ga">GA</option><option value="preview">Preview</option><option value="verify">Status not checked</option></select>
+      <label class="meta"><input id="testedOnly" type="checkbox"> Tested in an account only</label>
+    </div>
+    <div class="chips" id="features"></div>
+    <div id="list"></div>
+    <footer>Each entry is our own example, checked against the Snowflake docs on the date shown. Where an entry was inspired by a post, the source is linked and credited; the code here is not copied from it.
+      “Not yet run” means nobody has executed the snippet in a Snowflake account yet. Snowflake is a trademark of Snowflake Inc.; this site is independent.</footer>
+  </section>
+</main>
+<script>
+const DATA = {"taxonomy": {"use_cases": [{"id": "ingest", "order": 1, "name": "Ingest", "blurb": "Getting data in: COPY INTO, Snowpipe, Snowpipe Streaming, stages, Iceberg, Openflow."}, {"id": "transform", "order": 2, "name": "Transform", "blurb": "Shaping data: dbt, Dynamic Tables, Streams & Tasks, MERGE, Snowpark."}, {"id": "model", "order": 3, "name": "Model", "blurb": "Star schema, Data Vault, SCD patterns, semantic views."}, {"id": "govern", "order": 4, "name": "Govern & secure", "blurb": "Roles and grants, masking, row access, tags, data metric functions."}, {"id": "performance", "order": 5, "name": "Performance & cost", "blurb": "Warehouses, clustering, resource monitors, query tuning."}, {"id": "serve", "order": 6, "name": "Share & serve", "blurb": "Secure views, data sharing, Streamlit, Native Apps."}, {"id": "ai_ml", "order": 7, "name": "AI & ML", "blurb": "Cortex AI functions, Cortex Search, Cortex Analyst, ML functions."}, {"id": "devops", "order": 8, "name": "DevOps", "blurb": "Git integration, Snowflake CLI, CI/CD, Terraform."}], "tooling": ["sql", "dbt", "snowpark-python", "cli", "terraform"], "levels": ["beginner", "intermediate", "advanced"], "platforms": ["snowflake-docs", "quickstarts", "snowflake-labs", "medium", "reddit", "stackoverflow", "dbt", "blog", "other"]}, "entries": [{"id": "ai-classify-support-tickets", "title": "Route support tickets with AI_CLASSIFY", "use_case": "ai_ml", "features": ["cortex-ai-functions", "ai-classify"], "tooling": ["sql"], "level": "beginner", "status": "ga", "status_note": "AI_CLASSIFY GA 4 Nov 2025 for text and images (release notes). Document input is preview (13 May 2026). Check region availability for your account.", "docs": ["https://docs.snowflake.com/en/sql-reference/functions/ai_classify", "https://docs.snowflake.com/en/release-notes/2025/other/2025-11-04-cortex-aisql-operators-ga"], "checked_against_docs": "2026-12-15", "tested_in_account": null, "summary": "Give each row a category from a fixed list, with short descriptions so the model knows what each label means. The result is an object with a labels array.\n", "snippet": "SELECT ticket_id,\n       AI_CLASSIFY(\n         ticket_text,\n         [\n           {'label': 'billing',  'description': 'invoices, charges, refunds'},\n           {'label': 'access',   'description': 'login, passwords, permissions'},\n           {'label': 'data_bug', 'description': 'wrong or missing numbers in reports'}\n         ]\n       ):labels[0]::STRING AS category\nFROM support.tickets;\n", "notes": ["Category labels and input text are case sensitive.", "Add {'output_mode': 'multi'} as the third argument for multi-label output.", "Cortex AI functions are billed per token. Try on a sample before running on a large table."]}, {"id": "copy-into-validate-then-load", "title": "Dry-run a CSV load, then load with an error budget", "use_case": "ingest", "features": ["copy-into", "stages", "file-formats"], "tooling": ["sql"], "level": "beginner", "status": "ga", "status_note": "Long-standing GA command. Options checked against the COPY INTO <table> reference on 2026-12-15.", "docs": ["https://docs.snowflake.com/en/sql-reference/sql/copy-into-table"], "checked_against_docs": "2026-12-15", "tested_in_account": null, "summary": "Run COPY INTO with VALIDATION_MODE first to see every bad row without loading anything, then run the real load with ON_ERROR set so one bad file doesn't stop the batch.\n", "snippet": "-- 1. Dry run: list every row that would fail. Nothing is loaded.\nCOPY INTO raw.orders\n  FROM @raw.landing/orders/\n  FILE_FORMAT = (TYPE = CSV SKIP_HEADER = 1)\n  VALIDATION_MODE = RETURN_ERRORS;\n\n-- 2. Real load: skip any file where more than 5% of rows fail.\nCOPY INTO raw.orders\n  FROM @raw.landing/orders/\n  FILE_FORMAT = (TYPE = CSV SKIP_HEADER = 1)\n  ON_ERROR = 'SKIP_FILE_5%';\n", "notes": ["VALIDATION_MODE doesn't work with COPY statements that transform data during the load, or with Iceberg tables.", "Don't combine SKIP_HEADER with PARSE_HEADER = TRUE.", "Default ON_ERROR for COPY INTO is ABORT_STATEMENT."]}, {"id": "dynamic-table-incremental-rollup", "title": "Daily roll-up as a Dynamic Table instead of a scheduled task", "use_case": "transform", "features": ["dynamic-tables"], "tooling": ["sql"], "level": "intermediate", "status": "ga", "status_note": "Dynamic tables GA 29 Apr 2024 (release notes). REFRESH_MODE values checked against CREATE DYNAMIC TABLE on 2026-12-15.", "docs": ["https://docs.snowflake.com/en/sql-reference/sql/create-dynamic-table", "https://docs.snowflake.com/en/release-notes/2024/other/2024-04-29-dynamic-tables"], "checked_against_docs": "2026-12-15", "tested_in_account": null, "summary": "Declare the result you want and how fresh it must be. Snowflake schedules the refreshes, so there is no stream, task or MERGE to maintain for this roll-up.\n", "snippet": "CREATE OR REPLACE DYNAMIC TABLE analytics.daily_order_totals\n  TARGET_LAG = '15 minutes'\n  WAREHOUSE = transform_wh\n  REFRESH_MODE = AUTO\nAS\nSELECT order_date,\n       customer_id,\n       SUM(amount) AS total_amount,\n       COUNT(*)    AS order_count\nFROM raw.orders\nGROUP BY order_date, customer_id;\n", "notes": ["TARGET_LAG minimum is 60 seconds; use DOWNSTREAM to refresh only when a dependent dynamic table needs it.", "A dynamic table that reads another one needs a lag at least as long as the upstream table's.", "REFRESH_MODE can't be changed later with ALTER DYNAMIC TABLE; recreate the table to change it."]}, {"id": "masking-policy-email-by-role", "title": "Mask an email column for everyone except one role", "use_case": "govern", "features": ["masking-policies", "column-level-security"], "tooling": ["sql"], "level": "beginner", "status": "ga", "status_note": "Long-standing GA feature (Enterprise Edition or higher). Syntax checked against CREATE MASKING POLICY on 2026-12-15.", "docs": ["https://docs.snowflake.com/en/sql-reference/sql/create-masking-policy", "https://docs.snowflake.com/en/sql-reference/sql/alter-table-column"], "checked_against_docs": "2026-12-15", "tested_in_account": null, "summary": "One policy object decides what each role sees; attach it to any column of the same type.\n", "snippet": "CREATE OR REPLACE MASKING POLICY governance.email_mask\n  AS (val STRING) RETURNS STRING ->\n  CASE\n    WHEN CURRENT_ROLE() IN ('ANALYST') THEN val\n    ELSE '*********'\n  END;\n\nALTER TABLE crm.customers MODIFY COLUMN email\n  SET MASKING POLICY governance.email_mask;\n", "notes": ["CURRENT_ROLE() checks only the primary role. Consider IS_ROLE_IN_SESSION() if users rely on role hierarchy or secondary roles (verify in the docs for your use).", "The ALTER TABLE ... MODIFY COLUMN ... SET MASKING POLICY form matches the example on the ALTER TABLE ... ALTER COLUMN page (checked 2026-12-15)."]}, {"id": "temporary-role-grant", "title": "Give someone a role that expires on its own", "use_case": "govern", "features": ["rbac", "grants"], "tooling": ["sql"], "level": "beginner", "status": "ga", "status_note": "Preview 10 Nov 2026; 'Temporary role grants to users (General availability)' in the release notes, early Dec 2026. Syntax checked against GRANT ROLE on 2026-12-15.", "docs": ["https://docs.snowflake.com/en/sql-reference/sql/grant-role"], "checked_against_docs": "2026-12-15", "tested_in_account": null, "source": {"url": "https://medium.com/snowflake/the-grant-that-revokes-itself-snowflake-temporary-role-grants-are-ga-8d2105af1e32", "title": "The Grant That Revokes Itself: Snowflake Temporary Role Grants Are GA", "author": "Vedprakash", "platform": "medium", "date": "2026-12-11"}, "summary": "Grant an account role to a user for a fixed time (on-call, an audit, a contractor) and let Snowflake remove the access, instead of relying on someone to remember the REVOKE.\n", "snippet": "-- Expires 24 hours after the grant\nGRANT ROLE oncall_reader TO USER jdoe FOR INTERVAL '24 HOURS';\n\n-- Expires at a fixed time (timestamp needs a Z or an offset)\nGRANT ROLE audit_readonly TO USER contractor_01 UNTIL '2027-01-31T17:00:00Z';\n\n-- See the expiry\nSHOW GRANTS TO USER jdoe;\n", "notes": ["Only for account roles granted to users. FOR INTERVAL / UNTIL fail on role-to-role grants and database roles.", "Use one unit only: '36 HOURS', not '1 DAY 12 HOURS'.", "Re-running a plain GRANT ROLE on a temporary grant can make it permanent (seen in Classmethod's test, 15 Nov 2026). To change an expiry, add RESET EXPIRATION, and check the 'granting a role to a user again' table in the docs."]}]};
+const TAX = DATA.taxonomy || {use_cases:[],tooling:[],levels:[]};
+const ENTRIES = DATA.entries || [];
+const UCS = TAX.use_cases.slice().sort((a,b)=>a.order-b.order);
+const STATUS = {ga:'GA', preview:'Preview', verify:'Status not checked'};
+const PLATFORM = {medium:'Medium', reddit:'Reddit', stackoverflow:'Stack Overflow', quickstarts:'Snowflake Quickstarts', 'snowflake-labs':'Snowflake Labs', 'snowflake-docs':'Snowflake docs', dbt:'dbt', blog:'Blog', other:'Web'};
+let st = {uc:'', q:'', tooling:'', level:'', status:'', tested:false, feature:'', open:''};
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function store(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v);}catch(e){ return null; } }
+function setTheme(t){ document.documentElement.dataset.theme=t; document.getElementById('themeBtn').textContent=t==='dark'?'Light':'Dark'; store('sra-theme',t); }
+
+function matches(e, ignoreUc){
+  if(!ignoreUc && st.uc && e.use_case!==st.uc) return false;
+  if(st.tooling && !(e.tooling||[]).includes(st.tooling)) return false;
+  if(st.level && e.level!==st.level) return false;
+  if(st.status && e.status!==st.status) return false;
+  if(st.tested && !e.tested_in_account) return false;
+  if(st.feature && !(e.features||[]).includes(st.feature)) return false;
+  if(st.q){
+    const hay = [e.title,e.summary,e.snippet,(e.features||[]).join(' '),(e.notes||[]).join(' '),e.source&&e.source.title].join(' ').toLowerCase();
+    if(!st.q.toLowerCase().split(/\s+/).every(w=>hay.includes(w))) return false;
+  }
+  return true;
+}
+function menu(){
+  const all = ENTRIES.filter(e=>matches(e,true));
+  document.getElementById('menu').innerHTML =
+    `<div class="uc ${st.uc?'':'on'}" data-uc=""><span>All use cases</span><span class="n">${all.length}</span></div>` +
+    UCS.map(u=>{ const n=all.filter(e=>e.use_case===u.id).length;
+      return `<div class="uc ${st.uc===u.id?'on':''} ${n?'':'empty'}" data-uc="${u.id}" title="${esc(u.blurb)}"><span>${esc(u.name)}</span><span class="n">${n}</span></div>`; }).join('');
+  document.querySelectorAll('.uc').forEach(el=>el.onclick=()=>{ st.uc=el.dataset.uc; st.feature=''; render(); });
+}
+function chips(){
+  const pool = ENTRIES.filter(e=>!st.uc || e.use_case===st.uc);
+  const feats = [...new Set(pool.flatMap(e=>e.features||[]))].sort();
+  document.getElementById('features').innerHTML = feats.map(f=>`<span class="chip ${st.feature===f?'on':''}" data-f="${esc(f)}">${esc(f)}</span>`).join('');
+  document.querySelectorAll('.chip').forEach(el=>el.onclick=()=>{ st.feature = st.feature===el.dataset.f?'':el.dataset.f; render(); });
+}
+function card(e){
+  const open = st.open===e.id;
+  const uc = UCS.find(u=>u.id===e.use_case);
+  const tested = e.tested_in_account ? `<span class="tag tested">Tested ${esc(e.tested_in_account)}</span>` : `<span class="tag untested">Not yet run</span>`;
+  const tags = `<div class="tags"><span class="tag st st-${e.status}">${STATUS[e.status]||e.status}</span>${tested}
+    <span class="tag">${esc(uc?uc.name:e.use_case)}</span><span class="tag">${esc(e.level)}</span>${(e.tooling||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}
+    ${e.source?`<span class="tag">via ${esc(PLATFORM[e.source.platform]||e.source.platform)}</span>`:''}</div>`;
+  let d = '';
+  if(open){
+    d = `<div class="detail">
+      <pre><button class="copy" type="button" data-id="${e.id}">Copy</button><code>${esc(e.snippet)}</code></pre>
+      ${(e.notes||[]).length?`<b>Watch out for</b><ul>${e.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:''}
+      ${e.status_note?`<p class="meta">${esc(e.status_note)}</p>`:''}
+      <p><b>Snowflake docs</b></p><ul>${e.docs.map(u=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace('https://docs.snowflake.com/en/',''))}</a></li>`).join('')}</ul>
+      ${e.source?`<p class="meta">Inspired by <a href="${esc(e.source.url)}" target="_blank" rel="noopener">${esc(e.source.title)}</a>${e.source.author?` by ${esc(e.source.author)}`:''}${e.source.date?` (${esc(e.source.date)})`:''}. Read the original for the full explanation.</p>`:''}
+      <p class="meta">Checked against the docs ${esc(e.checked_against_docs)} · <a href="?snippet=${esc(e.id)}">Link to this snippet</a></p>
+    </div>`;
+  }
+  return `<article class="card ${open?'open':''}" id="s-${e.id}"><h2 data-id="${e.id}" tabindex="0">${esc(e.title)}</h2><p class="sum">${esc(e.summary)}</p>${tags}${d}</article>`;
+}
+function render(){
+  const u = UCS.find(x=>x.id===st.uc);
+  document.getElementById('intro').textContent = u ? u.blurb : `${ENTRIES.length} Snowflake examples, grouped by what you are trying to do. Pick a use case, filter, or search.`;
+  menu(); chips();
+  const rows = ENTRIES.filter(e=>matches(e,false)).sort((a,b)=>(UCS.findIndex(x=>x.id===a.use_case)-UCS.findIndex(x=>x.id===b.use_case))||a.title.localeCompare(b.title));
+  document.getElementById('list').innerHTML = rows.length ? rows.map(card).join('') : `<p class="none">No snippets match. Clear a filter or pick another use case.</p>`;
+  document.querySelectorAll('.card h2').forEach(h=>{ h.onclick=()=>{ st.open = st.open===h.dataset.id?'':h.dataset.id; render(); }; h.onkeydown=ev=>{ if(ev.key==='Enter') h.click(); }; });
+  document.querySelectorAll('.copy').forEach(b=>b.onclick=()=>{ const e=ENTRIES.find(x=>x.id===b.dataset.id); try{ navigator.clipboard.writeText(e.snippet); b.textContent='Copied'; }catch(err){ b.textContent='Select and copy'; } });
+  try{
+    const q = new URLSearchParams();
+    if(st.uc) q.set('uc',st.uc); if(st.q) q.set('q',st.q); if(st.tooling) q.set('tooling',st.tooling);
+    if(st.level) q.set('level',st.level); if(st.status) q.set('status',st.status); if(st.feature) q.set('feature',st.feature);
+    if(st.open) q.set('snippet',st.open);
+    history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:''));
+  }catch(e){}
+}
+function init(){
+  const tSel=document.getElementById('tooling'), lSel=document.getElementById('level');
+  TAX.tooling.forEach(t=>tSel.insertAdjacentHTML('beforeend',`<option>${esc(t)}</option>`));
+  TAX.levels.forEach(l=>lSel.insertAdjacentHTML('beforeend',`<option>${esc(l)}</option>`));
+  const p = new URLSearchParams(location.search);
+  st.uc=p.get('uc')||''; st.q=p.get('q')||''; st.tooling=p.get('tooling')||''; st.level=p.get('level')||''; st.status=p.get('status')||''; st.feature=p.get('feature')||''; st.open=p.get('snippet')||'';
+  if(st.open){ const e=ENTRIES.find(x=>x.id===st.open); if(e) st.uc=e.use_case; }
+  document.getElementById('q').value=st.q; tSel.value=st.tooling; lSel.value=st.level; document.getElementById('status').value=st.status;
+  document.getElementById('q').oninput=ev=>{ st.q=ev.target.value.trim(); render(); };
+  tSel.onchange=ev=>{ st.tooling=ev.target.value; render(); };
+  lSel.onchange=ev=>{ st.level=ev.target.value; render(); };
+  document.getElementById('status').onchange=ev=>{ st.status=ev.target.value; render(); };
+  document.getElementById('testedOnly').onchange=ev=>{ st.tested=ev.target.checked; render(); };
+  setTheme(p.get('theme') || store('sra-theme') || 'light');
+  document.getElementById('themeBtn').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+  render();
+  if(st.open){ const el=document.getElementById('s-'+st.open); if(el) el.scrollIntoView({block:'start'}); }
+}
+init();
+</script>
+</body>
+</html>

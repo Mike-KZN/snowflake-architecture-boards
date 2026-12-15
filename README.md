@@ -18,20 +18,28 @@ architectures/
   ai_governance.yaml         capability board: AI-Native Data Engineering & Governance
   agentic_ai_economics.yaml  capability board: Agentic AI Economics
   customer_science.yaml      capability board: Customer Science & Segmentation
+snippets/
+  taxonomy.yaml              use cases, tooling, levels (the navigation)
+  sources.yaml               feeds for new candidates
+  entries/*.yaml             one snippet per file
+inbox/                       candidates waiting for review (not published)
 docs/
-  board-schema.md            the YAML contract
+  board-schema.md            the YAML contract for boards
+  snippet-schema.md          the YAML contract for snippets
 tools/
   build.py                   validate + build
-  template.html              viewer (no dependencies, no network calls)
+  template.html              board viewer (no dependencies, no network calls)
+  snippets_template.html     snippets viewer
+  fetch_candidates.py        feeds -> inbox/
 dist/
-  index.html                 generated; publish this
+  index.html, snippets.html  generated; publish these
 ```
 
 ## Build
 
 ```bash
 pip install pyyaml
-python tools/build.py        # writes dist/index.html, fails on schema errors
+python tools/build.py        # writes dist/index.html and dist/snippets.html, fails on schema errors
 ```
 
 Open `dist/index.html`, or deep-link a board with `?board=life_insurance_aws&theme=dark` `?board=ai_governance`, `?board=agentic_ai_economics` or `?board=customer_science`.
@@ -94,6 +102,22 @@ Key points checked on 10 Dec 2026:
 Themes are informed by Davenport & Sterne, *The New Science of Customer Relationships* (Wiley, 2025). No wording or
 figures are taken from the book.
 
+## Snippets by use case
+
+`dist/snippets.html` (live at `/snippets.html`) is a searchable collection of Snowflake examples, grouped by use case
+(Ingest, Transform, Model, Govern & secure, Performance & cost, Share & serve, AI & ML, DevOps) with filters for tooling,
+level, status and feature. Deep-link with `?uc=govern`, `?feature=dynamic-tables` or `?snippet=<id>`.
+
+- Each entry is one YAML file in `snippets/entries/`; the contract is in [docs/snippet-schema.md](docs/snippet-schema.md).
+- Entries are our own examples, checked against docs.snowflake.com. A post that inspired one is linked and credited, not copied.
+- An entry shows "Not yet run" until someone runs it in a Snowflake account and sets `tested_in_account`.
+- `python tools/build.py --check-links` also checks that every docs and source link answers.
+
+**Finding new examples.** `tools/fetch_candidates.py` reads the feeds in `snippets/sources.yaml` (today the Medium
+Snowflake Builders Blog) and writes a review list to `inbox/`. `.github/workflows/snippet-candidates.yml` runs it every
+Monday and opens a pull request (needs Settings → Actions → General → "Allow GitHub Actions to create and approve pull
+requests"). Reddit threads are added by hand: new Reddit API access is closed.
+
 ## Keeping it honest
 
 - `status: ga` only after checking Snowflake release notes; otherwise `verify`.
@@ -111,7 +135,7 @@ a vendor-neutral "Standard" board.
 
 ## Licence
 
-- **Content** (board YAML in `architectures/`, `docs/`, README text): [CC BY 4.0](LICENSE-CONTENT.md)
+- **Content** (board YAML in `architectures/`, snippet YAML in `snippets/`, `docs/`, README text): [CC BY 4.0](LICENSE-CONTENT.md)
 - **Code** (`tools/`, generated `dist/index.html`, workflow): [MIT](LICENSE)
 
 Snowflake is a trademark of Snowflake Inc. This project is independent and not affiliated with or endorsed by Snowflake.

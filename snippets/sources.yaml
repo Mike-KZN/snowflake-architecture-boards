@@ -1,0 +1,13 @@
+# Feeds that tools/fetch_candidates.py reads. Only list feeds you have checked load.
+# Reddit is deliberately not here: new Reddit API access is closed and the RSS endpoint refused automated
+# fetches when tested (Dec 2026). Add Reddit threads by hand with source.platform: reddit.
+feeds:
+  - name: Snowflake Builders Blog (Medium)
+    platform: medium
+    url: https://medium.com/feed/snowflake
+    checked: 2026-12-15
+# Candidates to add once someone has confirmed the feed URL loads:
+#  - Snowflake release notes (useful for status_note dates)
+#  - Snowflake-Labs GitHub releases (Atom feeds per repo)
+#  - Stack Overflow questions tagged snowflake-cloud-data-platform
+#  - dbt blog
