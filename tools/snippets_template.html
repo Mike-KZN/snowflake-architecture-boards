@@ -127,8 +127,16 @@ function menu(){
 function chips(){
   const pool = ENTRIES.filter(e=>!st.uc || e.use_case===st.uc);
   const feats = [...new Set(pool.flatMap(e=>e.features||[]))].sort();
-  document.getElementById('features').innerHTML = feats.map(f=>`<span class="chip ${st.feature===f?'on':''}" data-f="${esc(f)}">${esc(f)}</span>`).join('');
-  document.querySelectorAll('.chip').forEach(el=>el.onclick=()=>{ st.feature = st.feature===el.dataset.f?'':el.dataset.f; render(); });
+  const box = document.getElementById('features');
+  if(!st.uc && !st.feature && !st.showFeats){
+    box.innerHTML = `<span class="chip" id="moreFeats">Filter by feature (${feats.length}) ▾</span>`;
+    document.getElementById('moreFeats').onclick=()=>{ st.showFeats=true; render(); };
+    return;
+  }
+  box.innerHTML = feats.map(f=>`<span class="chip ${st.feature===f?'on':''}" data-f="${esc(f)}">${esc(f)}</span>`).join('')
+    + (!st.uc ? ` <span class="chip" id="lessFeats">Hide ▴</span>` : '');
+  box.querySelectorAll('.chip[data-f]').forEach(el=>el.onclick=()=>{ st.feature = st.feature===el.dataset.f?'':el.dataset.f; render(); });
+  const less=document.getElementById('lessFeats'); if(less) less.onclick=()=>{ st.showFeats=false; st.feature=''; render(); };
 }
 function card(e){
   const open = st.open===e.id;

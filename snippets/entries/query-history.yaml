@@ -1,0 +1,70 @@
+id: query-history
+kind: reference
+title: 'Query history and operator stats: find slow and costly queries'
+use_case: performance
+features:
+- query-history
+- monitoring
+- tuning
+tooling:
+- sql
+level: intermediate
+status: ga
+status_note: Core feature, generally available. Checked against the reference page on 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/account-usage/query_history
+- https://docs.snowflake.com/en/sql-reference/functions/query_history
+- https://docs.snowflake.com/en/sql-reference/functions/get_query_operator_stats
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: 'Three sources: ACCOUNT_USAGE.QUERY_HISTORY (1 year, up to 45 min behind), the INFORMATION_SCHEMA.QUERY_HISTORY
+  function (7 days, live), and GET_QUERY_OPERATOR_STATS for one query''s plan (14 days).'
+syntax: |
+  SELECT ... FROM SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY WHERE start_time > ...;
+  SELECT ... FROM TABLE(INFORMATION_SCHEMA.QUERY_HISTORY(
+                   END_TIME_RANGE_START => <ts>, END_TIME_RANGE_END => <ts>, RESULT_LIMIT => n));
+  -- also QUERY_HISTORY_BY_USER / _BY_WAREHOUSE / _BY_SESSION
+  SELECT * FROM TABLE(GET_QUERY_OPERATOR_STATS('<query_id>' | LAST_QUERY_ID()));
+options:
+- name: ACCOUNT_USAGE.QUERY_HISTORY
+  values: 365 days; up to 45 min latency
+  does: Account-wide history for trends and cost analysis.
+- name: INFORMATION_SCHEMA.QUERY_HISTORY()
+  values: last 7 days; RESULT_LIMIT default 100, max 10000
+  does: Near real-time. The limit applies before your WHERE, so raise it when filtering.
+- name: GET_QUERY_OPERATOR_STATS
+  values: last 14 days
+  does: 'Per-operator rows, time share and details: the Query Profile as a table.'
+- name: Useful columns
+  values: total_elapsed_time (ms), bytes_scanned, partitions_scanned / partitions_total, bytes_spilled_to_local/remote_storage,
+    queued_overload_time, query_tag
+  does: Poor pruning = scanned close to total; spilling = warehouse too small for the query; queued_overload = too
+    much concurrency.
+examples:
+- title: Slowest queries this week, with pruning and spill
+  sql: |
+    SELECT query_id, user_name, warehouse_name,
+           total_elapsed_time / 1000                           AS seconds,
+           partitions_scanned, partitions_total,
+           bytes_spilled_to_remote_storage,
+           LEFT(query_text, 120)                               AS query_start
+    FROM SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY
+    WHERE start_time > DATEADD(day, -7, CURRENT_TIMESTAMP())
+      AND UPPER(execution_status) = 'SUCCESS'
+    ORDER BY total_elapsed_time DESC
+    LIMIT 20;
+- title: What did I just run, and where did the time go?
+  sql: |
+    SELECT * FROM TABLE(INFORMATION_SCHEMA.QUERY_HISTORY(
+      END_TIME_RANGE_START => DATEADD(hour, -1, CURRENT_TIMESTAMP()),
+      RESULT_LIMIT => 1000))
+    ORDER BY start_time DESC;
+
+    SELECT operator_id, operator_type, execution_time_breakdown, operator_statistics
+    FROM TABLE(GET_QUERY_OPERATOR_STATS(LAST_QUERY_ID()));
+notes:
+- Cancelled queries are recognised by error_message 'SQL execution canceled', not by execution_status.
+related:
+- create-warehouse
+- clustering-keys
+- search-optimization

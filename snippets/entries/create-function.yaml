@@ -1,0 +1,75 @@
+id: create-function
+kind: reference
+title: 'CREATE FUNCTION: SQL and Python UDFs and table functions'
+use_case: transform
+features:
+- udf
+- udtf
+- python
+tooling:
+- sql
+- snowpark-python
+level: intermediate
+status: ga
+status_note: Core feature, generally available. Checked against the reference page on 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-function
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: 'Reusable expressions you call inside queries: scalar UDFs return one value per row; table functions (UDTFs)
+  return rows.'
+syntax: |
+  CREATE [OR REPLACE] [SECURE] FUNCTION <name>(<arg> <type>, ...)
+    RETURNS <type> | TABLE (<col> <type>, ...)
+    [ LANGUAGE SQL | PYTHON ]
+    [ IMMUTABLE | VOLATILE ] [ MEMOIZABLE ]
+    [ RUNTIME_VERSION = '3.12' PACKAGES = (...) HANDLER = '<fn>' ]
+  AS $$ <expression | query | code> $$;
+options:
+- name: RETURNS TABLE (...)
+  does: A table function; call it with SELECT * FROM TABLE(fn(...)).
+- name: SECURE
+  does: Hide the definition from non-owners (needed for sharing).
+- name: IMMUTABLE | VOLATILE
+  default: VOLATILE
+  does: IMMUTABLE promises same input → same output; Snowflake doesn't check, so a wrong promise gives wrong results.
+- name: MEMOIZABLE
+  does: 'SQL only: cache the result (useful for lookups of slow-changing reference data).'
+- name: LANGUAGE PYTHON + RUNTIME_VERSION, PACKAGES, HANDLER
+  does: Python UDF; HANDLER names the function in the body.
+examples:
+- title: SQL scalar UDF
+  sql: |
+    CREATE OR REPLACE FUNCTION util.vat_incl(amount NUMBER(12,2))
+      RETURNS NUMBER(12,2)
+      IMMUTABLE
+    AS 'amount * 1.15';
+
+    SELECT order_id, util.vat_incl(amount) FROM analytics.orders;
+- title: SQL table function
+  sql: |
+    CREATE OR REPLACE FUNCTION analytics.orders_for(cust STRING)
+      RETURNS TABLE (order_id NUMBER, order_date DATE, amount NUMBER)
+    AS $$
+      SELECT order_id, order_date, amount FROM analytics.orders WHERE customer_id = cust
+    $$;
+
+    SELECT * FROM TABLE(analytics.orders_for('C-1001'));
+- title: Python UDF
+  sql: |
+    CREATE OR REPLACE FUNCTION util.slugify(s STRING)
+      RETURNS STRING
+      LANGUAGE PYTHON
+      RUNTIME_VERSION = '3.12'
+      HANDLER = 'slug'
+    AS $$
+    import re
+    def slug(s):
+        return re.sub(r'[^a-z0-9]+', '-', (s or '').lower()).strip('-')
+    $$;
+notes:
+- The 15% VAT in the first example is South Africa's standard rate at the time of writing; parameterise it rather
+  than hard-coding in real use.
+related:
+- create-procedure
+- flatten

@@ -1,0 +1,64 @@
+id: create-or-alter
+kind: reference
+title: 'CREATE OR ALTER: declarative, re-runnable DDL'
+use_case: devops
+features:
+- ddl
+- ci-cd
+- idempotent
+tooling:
+- sql
+level: intermediate
+status: ga
+status_note: GA for 24 object types on 14 Jul 2026 (release notes); some types (API/storage integrations, secrets,
+  external functions) are still preview.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-or-alter
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: Write the full definition you want; Snowflake creates the object, alters it to match, or does nothing.
+  Safe to run on every deploy.
+syntax: |
+  CREATE OR ALTER <object_type> <name> <full definition>;
+  -- tables, views, schemas, databases, warehouses, roles, tasks, procedures, functions,
+  -- dynamic tables, stages, file formats, tags, masking/row access policies, semantic views, ...
+options:
+- name: Unspecified properties
+  does: Anything you leave out is unset or reset to default (except CHANGE_TRACKING and ROW_TIMESTAMP). Always state
+    the full definition.
+- name: Columns
+  does: New columns are added; columns you remove are dropped (data recoverable only via Time Travel). Renames look
+    like drop + add; use ALTER TABLE … RENAME COLUMN.
+- name: Not supported
+  does: CTAS, reordering columns, incompatible type changes, setting search optimization.
+- name: Tasks
+  does: Suspend before altering.
+- name: Governance
+  does: Tags, policies and grants on the object are left as they are.
+examples:
+- title: Evolve a table safely in CI
+  sql: |
+    -- v1
+    CREATE OR ALTER TABLE core.customers (
+      customer_id VARCHAR NOT NULL,
+      email       VARCHAR
+    );
+
+    -- v2: re-run with one more column; existing data stays
+    CREATE OR ALTER TABLE core.customers (
+      customer_id VARCHAR NOT NULL,
+      email       VARCHAR,
+      segment     VARCHAR DEFAULT 'unknown'
+    );
+- title: Warehouse as code
+  sql: |
+    CREATE OR ALTER WAREHOUSE bi_wh
+      WAREHOUSE_SIZE = SMALL
+      AUTO_SUSPEND = 60
+      AUTO_RESUME = TRUE;
+notes:
+- Not guaranteed atomic on very wide tables; if a run fails part-way, re-run it.
+related:
+- git-repository
+- snowflake-cli
+- create-table

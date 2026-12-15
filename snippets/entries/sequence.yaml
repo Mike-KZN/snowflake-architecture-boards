@@ -1,0 +1,45 @@
+id: sequence
+kind: reference
+title: 'Sequences: unique IDs across tables'
+use_case: model
+features:
+- sequences
+- surrogate-keys
+tooling:
+- sql
+level: beginner
+status: ga
+status_note: Core feature, generally available. Checked against the reference page on 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-sequence
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: A named generator of unique, increasing numbers that several tables or loads can share. Values can have
+  gaps.
+syntax: |
+  CREATE [OR REPLACE] SEQUENCE [IF NOT EXISTS] <name>
+    [ START [WITH] = <n> ] [ INCREMENT [BY] = <n> ] [ ORDER | NOORDER ];
+
+  SELECT <seq>.NEXTVAL;
+  CREATE TABLE <t> (id NUMBER DEFAULT <seq>.NEXTVAL, ...);
+options:
+- name: START / INCREMENT
+  default: 1 / 1
+  does: First value and step.
+- name: ORDER | NOORDER
+  default: per NOORDER_SEQUENCE_AS_DEFAULT
+  does: ORDER guarantees increasing values; NOORDER is faster under concurrent inserts.
+- name: Gaps
+  does: Unique and increasing, never guaranteed contiguous.
+examples:
+- title: Shared surrogate key
+  sql: |
+    CREATE OR REPLACE SEQUENCE core.customer_sk_seq START = 1 INCREMENT = 1;
+
+    CREATE OR REPLACE TABLE core.dim_customer (
+      customer_sk NUMBER DEFAULT core.customer_sk_seq.NEXTVAL,
+      customer_id VARCHAR NOT NULL,
+      email       VARCHAR
+    );
+related:
+- create-table

@@ -1,0 +1,96 @@
+id: create-procedure
+kind: reference
+title: 'CREATE PROCEDURE: stored procedures in SQL or Python'
+use_case: transform
+features:
+- stored-procedures
+- snowflake-scripting
+- snowpark
+tooling:
+- sql
+- snowpark-python
+level: intermediate
+status: ga
+status_note: Core feature, generally available. Checked against the reference page on 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-procedure
+- https://docs.snowflake.com/en/developer-guide/snowflake-scripting/dml-status
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: Package multi-step logic (loops, branching, DDL, error handling) behind one CALL. Write it in Snowflake
+  Scripting or Python.
+syntax: |
+  CREATE [OR REPLACE | OR ALTER] PROCEDURE <name>(<arg> <type> [DEFAULT <v>], ...)
+    RETURNS <type> | TABLE (<col> <type>, ...)
+    LANGUAGE SQL | PYTHON
+    [ RUNTIME_VERSION = '3.12' PACKAGES = ('snowflake-snowpark-python', ...) HANDLER = '<fn>' ]
+    [ EXECUTE AS OWNER | CALLER | RESTRICTED CALLER ]
+  AS $$ <body> $$;
+
+  CALL <name>(<args>);
+options:
+- name: RETURNS
+  values: type | TABLE (...)
+  does: A single value, or a result set the caller can query.
+- name: LANGUAGE
+  values: SQL | PYTHON | JAVA | SCALA | JAVASCRIPT
+  does: SQL means Snowflake Scripting (see the scripting card).
+- name: EXECUTE AS
+  values: OWNER | CALLER | RESTRICTED CALLER
+  default: OWNER
+  does: Owner's rights run with the owner's privileges (good for controlled admin tasks); caller's rights use the
+    caller's.
+- name: RUNTIME_VERSION
+  values: '''3.10'' … ''3.14'''
+  does: Python version; 3.9 is deprecated.
+- name: PACKAGES / IMPORTS
+  does: Python packages from the Snowflake Anaconda channel / your own files on a stage.
+- name: HANDLER
+  does: Python function to call. Its first argument is the Snowpark session, which you don't pass in CALL.
+- name: $$ … $$
+  does: Wrap the body in $$ when it contains quotes, and always in Snowsight / Snowflake CLI.
+- name: OR ALTER
+  does: Change body, return type, EXECUTE AS, packages etc. in place. Set LOG_LEVEL/TRACE_LEVEL with ALTER, not
+    CREATE.
+examples:
+- title: 'SQL: purge old rows and report how many'
+  sql: |
+    CREATE OR REPLACE PROCEDURE ops.purge_older_than(tbl STRING, days NUMBER)
+      RETURNS STRING
+      LANGUAGE SQL
+      EXECUTE AS CALLER
+    AS
+    $$
+    BEGIN
+      DELETE FROM IDENTIFIER(:tbl)
+      WHERE loaded_at < DATEADD(day, -:days, CURRENT_TIMESTAMP());
+      RETURN 'Deleted ' || SQLROWCOUNT || ' rows from ' || tbl;   -- read it straight after the DML
+    END;
+    $$;
+
+    CALL ops.purge_older_than('raw.events', 90);
+- title: 'Python: copy a sample with Snowpark'
+  sql: |
+    CREATE OR REPLACE PROCEDURE ops.sample_table(src STRING, dst STRING, n INT)
+      RETURNS STRING
+      LANGUAGE PYTHON
+      RUNTIME_VERSION = '3.12'
+      PACKAGES = ('snowflake-snowpark-python')
+      HANDLER = 'run'
+    AS
+    $$
+    def run(session, src, dst, n):
+        session.table(src).sample(n=n).write.save_as_table(dst, mode="overwrite")
+        return f"Wrote {n} rows to {dst}"
+    $$;
+
+    CALL ops.sample_table('analytics.orders', 'sandbox.orders_sample', 1000);
+notes:
+- IDENTIFIER(:tbl) takes the table name as a value, which avoids building SQL strings (and SQL injection).
+- SQLROWCOUNT, SQLFOUND and SQLNOTFOUND describe the last DML statement and become NULL after any non-DML statement,
+  so read them immediately.
+- DataFrame.sample(n=…) accepts 0 to 1,000,000 rows.
+related:
+- snowflake-scripting
+- create-function
+- create-task

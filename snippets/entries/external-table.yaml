@@ -1,0 +1,72 @@
+id: external-table
+kind: reference
+title: 'External tables: query files in place'
+use_case: ingest
+features:
+- external-tables
+- data-lake
+tooling:
+- sql
+level: intermediate
+status: ga
+status_note: Core feature, generally available. Checked against the reference page on 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-external-table
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: A read-only table over files in an external stage. Each row exposes a VARIANT VALUE column; you define
+  typed columns and partitions as expressions.
+syntax: |
+  CREATE [OR REPLACE] EXTERNAL TABLE <name> (
+    <col> <type> AS (VALUE:<field>::<type>),
+    <part_col> <type> AS (<expression on METADATA$FILENAME>)
+  )
+    [ PARTITION BY (<part_col>) ]
+    LOCATION = @<external_stage>/<path>/
+    [ PATTERN = '<regex>' ]
+    [ AUTO_REFRESH = TRUE | FALSE ] [ REFRESH_ON_CREATE = TRUE | FALSE ]
+    FILE_FORMAT = (TYPE = PARQUET | CSV | JSON ...);
+
+  ALTER EXTERNAL TABLE <name> REFRESH;
+options:
+- name: VALUE
+  does: Built-in VARIANT column with each row; map fields with VALUE:field::type.
+- name: PARTITION BY
+  does: Columns derived from METADATA$FILENAME. Filtering on them skips files.
+- name: LOCATION
+  does: Named external stage only; internal stages aren't supported.
+- name: FILE_FORMAT
+  default: TYPE = CSV
+  does: Not inherited from the stage; set it here.
+- name: AUTO_REFRESH
+  default: 'TRUE'
+  does: Update file metadata from bucket events (needs AWS_SNS_TOPIC or INTEGRATION).
+- name: REFRESH_ON_CREATE
+  default: 'TRUE'
+  does: Scan the location on creation. Set FALSE for ~1 million+ files and refresh sub-paths.
+examples:
+- title: Parquet logs partitioned by date in the path
+  sql: |
+    -- files like s3://bucket/logs/2026/12/14/part-0001.parquet
+    CREATE OR REPLACE EXTERNAL TABLE lake.app_logs (
+      log_date DATE AS TO_DATE(
+          SPLIT_PART(METADATA$FILENAME, '/', 2) || '-' ||
+          SPLIT_PART(METADATA$FILENAME, '/', 3) || '-' ||
+          SPLIT_PART(METADATA$FILENAME, '/', 4)),
+      level    STRING AS (VALUE:level::STRING),
+      message  STRING AS (VALUE:message::STRING)
+    )
+      PARTITION BY (log_date)
+      LOCATION = @raw.s3_logs/logs/
+      AUTO_REFRESH = FALSE
+      FILE_FORMAT = (TYPE = PARQUET);
+
+    ALTER EXTERNAL TABLE lake.app_logs REFRESH;
+    SELECT level, COUNT(*) FROM lake.app_logs WHERE log_date = '2026-12-14' GROUP BY level;
+notes:
+- The SPLIT_PART positions depend on your stage path; check METADATA$FILENAME with a quick SELECT first.
+- For new lake tables, consider Iceberg tables instead; external tables are read-only.
+related:
+- iceberg-table
+- create-stage
+- create-stream
