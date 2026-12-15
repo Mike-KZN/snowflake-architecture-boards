@@ -1,0 +1,53 @@
+id: pivot-unpivot
+kind: reference
+title: 'PIVOT and UNPIVOT: rows to columns and back'
+use_case: transform
+features:
+- pivot
+- unpivot
+- reshaping
+tooling:
+- sql
+level: beginner
+status: ga
+status_note: Core feature, generally available. Checked against the reference page on 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/constructs/pivot
+- https://docs.snowflake.com/en/sql-reference/constructs/unpivot
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: PIVOT turns values in one column into separate columns (with an aggregate); UNPIVOT does the reverse.
+syntax: |
+  SELECT ... FROM <t>
+    PIVOT ( <agg>(<value_col>) FOR <key_col> IN ( 'v1', 'v2', ... | ANY [ORDER BY ...] | <subquery> )
+            [ DEFAULT ON NULL (<value>) ] );
+
+  SELECT ... FROM <t>
+    UNPIVOT [INCLUDE | EXCLUDE NULLS] ( <value_col> FOR <name_col> IN (<c1>, <c2>, ...) );
+options:
+- name: IN (list)
+  does: Fixed set of pivot values; alias each to name the columns.
+- name: IN (ANY [ORDER BY …])
+  does: Dynamic pivot on every distinct value. NULL becomes its own column if present.
+- name: IN (subquery)
+  does: Pivot on values returned by an uncorrelated one-column query.
+- name: DEFAULT ON NULL (v)
+  does: Fill empty cells, e.g. with 0.
+- name: INCLUDE | EXCLUDE NULLS
+  default: EXCLUDE NULLS
+  does: UNPIVOT drops NULL values unless you ask to keep them.
+examples:
+- title: Sales by quarter as columns
+  sql: |
+    SELECT *
+    FROM (SELECT region, quarter, amount FROM analytics.sales)
+      PIVOT (SUM(amount) FOR quarter IN (ANY ORDER BY quarter) DEFAULT ON NULL (0))
+    ORDER BY region;
+- title: Wide monthly columns back to rows
+  sql: |
+    SELECT region, month, sales
+    FROM analytics.sales_wide
+      UNPIVOT (sales FOR month IN (jan, feb, mar, apr));
+related:
+- qualify
+- flatten

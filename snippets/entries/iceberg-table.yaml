@@ -1,0 +1,67 @@
+id: iceberg-table
+kind: reference
+title: 'Iceberg tables (Snowflake catalog): open-format tables Snowflake manages'
+use_case: ingest
+features:
+- iceberg
+- open-table-format
+- external-volume
+tooling:
+- sql
+level: advanced
+status: verify
+status_note: Release status not confirmed in the release notes yet; syntax checked against the reference page on
+  2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-iceberg-table-snowflake
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: A table stored as Apache Iceberg (Parquet + metadata) in your storage or Snowflake's, with Snowflake as
+  the catalog. Other engines can read the same files.
+syntax: |
+  CREATE [OR REPLACE] ICEBERG TABLE [IF NOT EXISTS] <name> (<col> <type>, ...)
+    CATALOG = 'SNOWFLAKE'
+    [ EXTERNAL_VOLUME = '<volume>' | 'SNOWFLAKE_MANAGED' ]
+    [ BASE_LOCATION = '<relative/path>' ]
+    [ PARTITION BY (...) ] [ CLUSTER BY (...) ]
+    [ ICEBERG_VERSION = 2 | 3 ] [ TARGET_FILE_SIZE = 'AUTO' | '16MB' ... '128MB' ]
+    [ ENABLE_DATA_COMPACTION = TRUE ] [ ENABLE_SCHEMA_EVOLUTION = FALSE ];
+options:
+- name: CATALOG = 'SNOWFLAKE'
+  does: Snowflake owns the metadata and does maintenance such as compaction.
+- name: EXTERNAL_VOLUME
+  default: inherited; else SNOWFLAKE_MANAGED
+  does: Where files live. Your own bucket needs an external volume object (CREATE EXTERNAL VOLUME privilege).
+- name: BASE_LOCATION
+  does: Folder under the volume. Can't be changed later.
+- name: ICEBERG_VERSION
+  values: 2 | 3
+  default: '2'
+  does: Iceberg spec version.
+- name: TARGET_FILE_SIZE
+  default: AUTO
+  does: Parquet file size target.
+- name: STORAGE_SERIALIZATION_POLICY
+  values: COMPATIBLE | OPTIMIZED
+  default: OPTIMIZED
+  does: COMPATIBLE favours other engines. Can't be changed later.
+- name: ENABLE_DATA_COMPACTION / ENABLE_SCHEMA_EVOLUTION
+  default: TRUE / FALSE
+  does: Automatic compaction; automatic schema evolution on load.
+examples:
+- title: Iceberg table in your own bucket
+  sql: |
+    CREATE ICEBERG TABLE lake.orders (
+      order_id   NUMBER,
+      order_date DATE,
+      amount     NUMBER(12,2)
+    )
+      CATALOG = 'SNOWFLAKE'
+      EXTERNAL_VOLUME = 'lake_s3_volume'
+      BASE_LOCATION = 'orders';
+notes:
+- Use INFER_SCHEMA with KIND => 'ICEBERG' to get Iceberg types from Parquet files.
+related:
+- infer-schema
+- external-table
+- create-table

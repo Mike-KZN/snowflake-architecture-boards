@@ -1,0 +1,71 @@
+id: snowflake-cli
+kind: reference
+title: 'Snowflake CLI (snow): connections and running SQL from scripts'
+use_case: devops
+features:
+- cli
+- ci-cd
+- automation
+tooling:
+- cli
+level: beginner
+status: verify
+status_note: Release status not confirmed in the release notes yet; syntax checked against the reference page on
+  2026-12-15.
+docs:
+- https://docs.snowflake.com/en/developer-guide/snowflake-cli/connecting/configure-connections
+- https://docs.snowflake.com/en/developer-guide/snowflake-cli/command-reference/sql-commands/sql
+- https://docs.snowflake.com/en/developer-guide/snowflake-cli/command-reference/overview
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: 'The command-line tool for CI/CD and local work: set up named connections, run SQL files with variables,
+  and manage stages, Git repos, Streamlit, dbt and more.'
+syntax: |
+  snow connection add [--connection-name <n> --authenticator SNOWFLAKE_JWT --private-key-file <path>]
+  snow connection test -c <n>
+  snow connection set-default <n>
+
+  snow sql -q "<sql>" | -f <file.sql> | --stdin
+           [-D "key=value" ...] [-c <connection>] [--format TABLE|JSON|CSV|PLAIN]
+options:
+- name: config.toml
+  values: ~/.snowflake/config.toml (snow --info shows it)
+  does: Holds [connections.<name>] blocks. Must be chmod 0600 on macOS/Linux.
+- name: -c / --connection
+  default: default
+  does: Pick a named connection (dev, prod …).
+- name: -D key=value
+  does: Client-side variables, referenced in SQL as <% key %>.
+- name: --format
+  default: TABLE
+  does: JSON or CSV for piping into other tools.
+- name: Other command groups
+  values: stage, git, streamlit, dbt, dcm, object, snowpark, spcs, app, notebook, cortex, logs
+  does: Each has its own reference page.
+examples:
+- title: Key-pair connection for CI
+  sql: |
+    # ~/.snowflake/config.toml
+    [connections.ci]
+    account = "myorg-myaccount"
+    user = "CI_BOT"
+    authenticator = "SNOWFLAKE_JWT"
+    private_key_file = "~/.ssh/ci_bot.p8"
+    warehouse = "CI_WH"
+    role = "DEPLOYER"
+- title: Run a deploy script per environment
+  sql: |
+    snow connection test -c ci
+    snow sql -c ci -f deploy/setup.sql -D "env=dev" -D "retention_days=1"
+
+    # inside setup.sql
+    # CREATE SCHEMA IF NOT EXISTS analytics_<% env %>.marts
+    #   DATA_RETENTION_TIME_IN_DAYS = <% retention_days %>;
+notes:
+- Set PRIVATE_KEY_PASSPHRASE in the environment if the key is encrypted.
+- If a connections.toml sits next to config.toml, connections are read only from it and sections are named [ci],
+  not [connections.ci].
+related:
+- git-repository
+- create-or-alter
+- streamlit

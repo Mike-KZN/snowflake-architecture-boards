@@ -1,0 +1,75 @@
+id: semantic-view
+kind: reference
+title: 'Semantic views: business metrics for BI and Cortex Analyst'
+use_case: ai_ml
+features:
+- semantic-views
+- cortex-analyst
+- metrics
+tooling:
+- sql
+level: advanced
+status: verify
+status_note: Release status not confirmed in the release notes yet; syntax checked against the reference page on
+  2026-12-15. EXECUTE AS, IMPORTS and range joins are labelled preview.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-semantic-view
+- https://docs.snowflake.com/en/sql-reference/constructs/semantic_view
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: Define tables, relationships, dimensions and metrics once. People query it with SEMANTIC_VIEW(…), and Cortex
+  Analyst and agents use it to answer questions in plain language.
+syntax: |
+  CREATE [OR REPLACE] SEMANTIC VIEW <name>
+    TABLES ( <alias> AS <db.schema.table> PRIMARY KEY (<col>) [WITH SYNONYMS ('...')] [COMMENT = '...'], ... )
+    [ RELATIONSHIPS ( <rel> AS <alias>(<fk_col>) REFERENCES <other_alias> , ... ) ]
+    [ FACTS ( <alias>.<name> AS <expr>, ... ) ]
+    [ DIMENSIONS ( <alias>.<name> AS <expr> [COMMENT = '...'], ... ) ]
+    [ METRICS ( <alias>.<name> AS <aggregate expr>, ... ) ]
+    [ COMMENT = '...' ];
+
+  SELECT * FROM SEMANTIC_VIEW( <name>
+    METRICS <alias>.<metric>, ...  DIMENSIONS <alias>.<dim>, ...  [WHERE <pred>] );
+options:
+- name: TABLES
+  does: Logical tables with keys, synonyms and comments. Synonyms and comments help Cortex Analyst map questions.
+- name: RELATIONSHIPS
+  does: Joins from a foreign-key column to a table with a primary/unique key.
+- name: FACTS / DIMENSIONS / METRICS
+  does: 'Row-level values / group-by attributes / aggregates. Clause order matters: FACTS before DIMENSIONS.'
+- name: NON ADDITIVE BY (…)
+  does: For semi-additive metrics such as balances.
+- name: SEMANTIC_VIEW(…) query
+  does: Needs at least one of METRICS, DIMENSIONS, FACTS; FACTS and METRICS can't be combined. Output column order
+    follows the clause order.
+examples:
+- title: Orders and customers
+  sql: |
+    CREATE OR REPLACE SEMANTIC VIEW analytics.sales_model
+      TABLES (
+        orders    AS analytics.marts.orders    PRIMARY KEY (order_id) WITH SYNONYMS ('sales'),
+        customers AS analytics.marts.customers PRIMARY KEY (customer_id)
+      )
+      RELATIONSHIPS (
+        orders_to_customers AS orders (customer_id) REFERENCES customers
+      )
+      DIMENSIONS (
+        customers.region     AS region,
+        orders.order_year    AS YEAR(order_date)
+      )
+      METRICS (
+        orders.total_revenue AS SUM(orders.amount),
+        orders.order_count   AS COUNT(orders.order_id)
+      )
+      COMMENT = 'Revenue and orders by region and year';
+- title: Query it
+  sql: |
+    SELECT * FROM SEMANTIC_VIEW(
+      analytics.sales_model
+      METRICS orders.total_revenue, orders.order_count
+      DIMENSIONS customers.region
+      WHERE orders.order_year = 2026
+    );
+related:
+- cortex-agent
+- create-view

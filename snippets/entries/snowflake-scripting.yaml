@@ -1,0 +1,83 @@
+id: snowflake-scripting
+kind: reference
+title: 'Snowflake Scripting: variables, IF, loops, exceptions'
+use_case: transform
+features:
+- snowflake-scripting
+- procedural-sql
+tooling:
+- sql
+level: intermediate
+status: ga
+status_note: Core feature, generally available. Checked against the reference page on 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/developer-guide/snowflake-scripting/blocks
+- https://docs.snowflake.com/en/developer-guide/snowflake-scripting/loops
+- https://docs.snowflake.com/en/developer-guide/snowflake-scripting/exceptions
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: The procedural SQL used inside SQL procedures, or run directly as an anonymous block. Everything sits in
+  a DECLARE / BEGIN / EXCEPTION / END block.
+syntax: |
+  [DECLARE
+     <var> <type> [DEFAULT <expr>];
+     <cur> CURSOR FOR <select>;
+     <exc> EXCEPTION (-20001, 'message');]
+  BEGIN
+     LET <var> := <expr>;
+     IF (<cond>) THEN ... ELSEIF (<cond>) THEN ... ELSE ... END IF;
+     FOR i IN [REVERSE] 1 TO n DO ... END FOR;
+     FOR rec IN <cur> DO ... rec.<col> ... END FOR;
+     WHILE (<cond>) DO ... END WHILE;
+     RETURN <value>;
+  [EXCEPTION
+     WHEN STATEMENT_ERROR THEN ...
+     WHEN <exc> THEN ...
+     WHEN OTHER THEN ... SQLCODE / SQLERRM / SQLSTATE ...]
+  END;
+options:
+- name: DECLARE / LET
+  does: Declare up front, or with LET inside BEGIN. Assign with :=. Refer to a variable inside a SQL statement as
+    :var.
+- name: FOR … IN 1 TO n / FOR rec IN cursor
+  does: Counter loop or row loop. Close with END FOR.
+- name: WHILE / LOOP / REPEAT
+  does: WHILE tests first; LOOP needs BREAK to exit.
+- name: BREAK (EXIT) / CONTINUE (ITERATE)
+  does: Leave the loop / skip to the next iteration.
+- name: EXCEPTION … (code, 'msg') + RAISE
+  does: Declare and raise your own errors.
+- name: STATEMENT_ERROR / EXPRESSION_ERROR / OTHER
+  does: Built-in exceptions to catch.
+- name: SQLCODE / SQLERRM / SQLSTATE
+  does: Error number, message and ANSI state inside a handler.
+- name: EXECUTE IMMEDIATE $$ … $$
+  does: Run a block without creating a procedure (Snowflake CLI, connectors).
+examples:
+- title: Anonymous block with a loop and error handling
+  sql: |
+    EXECUTE IMMEDIATE $$
+    DECLARE
+      total NUMBER DEFAULT 0;
+      c1 CURSOR FOR SELECT amount FROM analytics.orders WHERE order_date = CURRENT_DATE();
+      too_big EXCEPTION (-20001, 'Daily total above limit');
+    BEGIN
+      FOR rec IN c1 DO
+        total := total + rec.amount;
+      END FOR;
+      IF (total > 1000000) THEN
+        RAISE too_big;
+      END IF;
+      RETURN total;
+    EXCEPTION
+      WHEN too_big THEN
+        RETURN 'Check needed: ' || SQLERRM;
+      WHEN OTHER THEN
+        RETURN 'Failed: ' || SQLCODE || ' ' || SQLERRM;
+    END;
+    $$;
+notes:
+- A set-based SELECT SUM(…) is far faster than the cursor loop above; use loops for control flow, not arithmetic.
+related:
+- create-procedure
+- create-task

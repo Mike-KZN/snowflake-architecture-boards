@@ -1,0 +1,66 @@
+id: streamlit
+kind: reference
+title: 'CREATE STREAMLIT: data apps inside Snowflake'
+use_case: serve
+features:
+- streamlit
+- apps
+tooling:
+- sql
+- snowpark-python
+level: intermediate
+status: verify
+status_note: Release status not confirmed in the release notes yet; syntax checked against the reference page on
+  2026-12-15. Container runtime details are newer than warehouse runtime.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-streamlit
+- https://docs.snowflake.com/en/developer-guide/streamlit/object-management/privileges
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: Deploy a Python Streamlit app from a stage as a Snowflake object, governed by roles, running on a warehouse
+  or a container compute pool.
+syntax: |
+  CREATE [OR REPLACE] STREAMLIT [IF NOT EXISTS] <name>
+    [ FROM @<stage>/<path> ]
+    [ MAIN_FILE = '<file>.py' ]
+    QUERY_WAREHOUSE = <wh>
+    [ RUNTIME_NAME = 'SYSTEM$WAREHOUSE_RUNTIME' | 'SYSTEM$ST_CONTAINER_RUNTIME_PY3_11' ]
+    [ COMPUTE_POOL = <pool> ]
+    [ EXTERNAL_ACCESS_INTEGRATIONS = (...) ] [ SECRETS = (...) ]
+    [ TITLE = '<title>' ];
+options:
+- name: FROM
+  does: Stage folder with the app files. Omit it to start from a default sample app.
+- name: MAIN_FILE
+  default: streamlit_app.py
+  does: Entry point; root-level file for warehouse runtime.
+- name: QUERY_WAREHOUSE
+  does: Warehouse for the app's queries. The app won't run without it.
+- name: RUNTIME_NAME
+  default: SYSTEM$WAREHOUSE_RUNTIME
+  does: Warehouse runtime, or container runtime (needs COMPUTE_POOL; can pip-install with an external access integration).
+- name: SECRETS
+  does: Warehouse runtime reads them via _snowflake; container runtime via st.secrets / env vars.
+- name: Sharing
+  does: GRANT USAGE ON STREAMLIT plus USAGE on the database and schema. Usually automatic when the owner shares
+    in Snowsight, except in managed-access schemas.
+examples:
+- title: Deploy from a stage and share with a role
+  sql: |
+    CREATE OR REPLACE STREAMLIT apps.sales_explorer
+      FROM @apps.app_code/sales_explorer/
+      MAIN_FILE = 'streamlit_app.py'
+      QUERY_WAREHOUSE = bi_wh
+      TITLE = 'Sales explorer';
+
+    ALTER STREAMLIT apps.sales_explorer ADD LIVE VERSION FROM LAST;
+
+    GRANT USAGE ON DATABASE apps                       TO ROLE sales_viewer;
+    GRANT USAGE ON SCHEMA apps.apps                    TO ROLE sales_viewer;
+    GRANT USAGE ON STREAMLIT apps.apps.sales_explorer  TO ROLE sales_viewer;
+notes:
+- Cloning a database or schema doesn't clone Streamlit objects.
+related:
+- create-stage
+- grant-privileges
+- snowflake-cli

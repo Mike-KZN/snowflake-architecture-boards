@@ -1,0 +1,89 @@
+id: cortex-agent
+kind: reference
+title: 'CREATE AGENT: Cortex agents over your semantic views and search'
+use_case: ai_ml
+features:
+- cortex-agents
+- cortex-analyst
+- cortex-search
+tooling:
+- sql
+level: advanced
+status: verify
+status_note: Release status not confirmed in the release notes yet; syntax checked against the reference page on
+  2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-agent
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: 'An agent object holds a YAML spec: which model orchestrates, instructions, and tools such as Cortex Analyst
+  (text-to-SQL over a semantic view) and Cortex Search.'
+syntax: |
+  CREATE [OR REPLACE] AGENT [IF NOT EXISTS] <name>
+    [ COMMENT = '...' ] [ PROFILE = '...' ]
+    FROM SPECIFICATION $$
+  models:
+    orchestration: auto
+  instructions:
+    response: "..."
+    orchestration: "..."
+  tools:
+    - tool_spec: { type: cortex_analyst_text_to_sql, name: <tool>, description: "..." }
+    - tool_spec: { type: cortex_search, name: <tool>, description: "..." }
+  tool_resources:
+    <tool>: { semantic_view: "<db.schema.sv>" }
+    <tool>: { search_service: "<db.schema.svc>", max_results: 5 }
+  $$;
+options:
+- name: models.orchestration
+  values: auto or a model name
+  does: Model that plans and calls tools.
+- name: instructions
+  values: response, orchestration, sample_questions
+  does: Tone and format of answers; when to use which tool; example questions shown to users.
+- name: tools[].tool_spec
+  does: type, name, description (the description is how the agent decides to use a tool).
+- name: tool_resources
+  does: 'Per-tool settings keyed by tool name: semantic_view for Analyst; search_service, max_results, filter, id_column
+    for Search.'
+- name: orchestration.budget
+  values: seconds, tokens
+  does: Limit time and tokens per request.
+- name: FROM @stage
+  does: 'Alternative: load agent_spec.yaml from a stage folder. Spec max 100,000 bytes.'
+examples:
+- title: 'Sales assistant: numbers from a semantic view, answers from the KB'
+  sql: |
+    CREATE OR REPLACE AGENT analytics.sales_assistant
+      COMMENT = 'Answers revenue questions and how-to questions'
+      FROM SPECIFICATION
+    $$
+    models:
+      orchestration: auto
+    instructions:
+      response: "Answer briefly. Show numbers in a table when there is more than one."
+      orchestration: "Use sales_data for any question about revenue or orders. Use kb for product how-to questions."
+    tools:
+      - tool_spec:
+          type: "cortex_analyst_text_to_sql"
+          name: "sales_data"
+          description: "Revenue and order counts by region and year"
+      - tool_spec:
+          type: "cortex_search"
+          name: "kb"
+          description: "Product knowledge-base articles"
+    tool_resources:
+      sales_data:
+        semantic_view: "analytics.analytics.sales_model"
+      kb:
+        search_service: "support.support.kb_search"
+        max_results: 5
+    $$;
+notes:
+- Users need USAGE on the agent's semantic view tables and the search service.
+- Agents are run through Snowflake's agent interfaces or the Cortex Agents REST API (see the docs); this card covers
+  only creating one.
+related:
+- semantic-view
+- cortex-search
+- ai-complete

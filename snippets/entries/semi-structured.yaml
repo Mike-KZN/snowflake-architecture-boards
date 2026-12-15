@@ -1,0 +1,55 @@
+id: semi-structured
+kind: reference
+title: Querying JSON in VARIANT columns
+use_case: model
+features:
+- semi-structured
+- json
+- variant
+tooling:
+- sql
+level: beginner
+status: ga
+status_note: Core feature, generally available. Checked against the reference page on 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/user-guide/querying-semistructured
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: 'Navigate JSON with : and . (or brackets), index arrays from 0, and cast with ::. Keys are case-sensitive.'
+syntax: |
+  <col>:key                  -- first level
+  <col>:a.b.c                -- nested
+  <col>:"key with spaces"    -- quoted key
+  <col>['a']['b']            -- bracket form
+  <col>:items[0].sku         -- array element (0-based)
+  <col>:price::NUMBER(12,2)  -- cast
+  PARSE_JSON('<json text>')  GET_PATH(<col>, 'a.b[0]')
+options:
+- name: ': and .'
+  does: Walk into objects. The column name is case-insensitive; keys are case-sensitive.
+- name: '[n]'
+  does: Array index, starting at 0.
+- name: ::type
+  does: Cast out of VARIANT. ::STRING also removes the JSON quotes.
+- name: PARSE_JSON
+  does: Text → VARIANT. SQL NULL in gives SQL NULL; the string 'null' gives a JSON null, which is not SQL NULL.
+- name: GET / GET_PATH
+  does: Function forms of the same navigation.
+- name: FLATTEN
+  does: Turn arrays into rows; see its card.
+examples:
+- title: Pick fields out of an event
+  sql: |
+    SELECT payload:event_type::STRING          AS event_type,
+           payload:user.id::NUMBER              AS user_id,
+           payload:"device info".os::STRING     AS os,
+           payload:items[0].sku::STRING         AS first_sku
+    FROM raw.events;
+- title: Load a JSON string into VARIANT
+  sql: |
+    INSERT INTO raw.events (payload)
+    SELECT PARSE_JSON('{"event_type":"signup","user":{"id":42}}');
+related:
+- flatten
+- copy-into-table
+- create-file-format
