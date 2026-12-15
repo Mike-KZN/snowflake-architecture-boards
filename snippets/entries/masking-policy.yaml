@@ -1,0 +1,67 @@
+id: masking-policy
+kind: reference
+title: 'Masking policies: column-level security'
+use_case: govern
+features:
+- masking-policies
+- column-level-security
+tooling:
+- sql
+level: intermediate
+status: ga
+status_note: Generally available; needs Enterprise Edition or higher. Checked against the docs on 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-masking-policy
+- https://docs.snowflake.com/en/sql-reference/sql/alter-table-column
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: A policy is a function from the real value to what the current user may see. Attach it to columns (or to
+  a tag) and every query is masked automatically.
+syntax: |
+  CREATE [OR REPLACE] MASKING POLICY [IF NOT EXISTS] <name>
+    AS (<val> <type> [, <other_col> <type> ...]) RETURNS <type> -> <expression>
+    [ EXEMPT_OTHER_POLICIES = TRUE ];
+
+  ALTER TABLE <t> MODIFY COLUMN <col> SET MASKING POLICY <name> [USING (<col>, <other_col>)];
+  ALTER TABLE <t> MODIFY COLUMN <col> UNSET MASKING POLICY;
+options:
+- name: First argument
+  does: The column value being masked. The return type must match it.
+- name: Extra arguments + USING
+  does: 'Conditional masking: decide using other columns of the same row (e.g. a consent flag).'
+- name: Role checks
+  values: CURRENT_ROLE() | IS_ROLE_IN_SESSION('R')
+  does: IS_ROLE_IN_SESSION respects role hierarchy and secondary roles; CURRENT_ROLE only the primary role.
+- name: EXEMPT_OTHER_POLICIES
+  values: TRUE | FALSE
+  does: Lets this column's value be used by a row access policy or conditional masking elsewhere without being masked
+    first.
+- name: Tag-based
+  does: ALTER TAG <tag> SET MASKING POLICY <p> masks every column carrying that tag (one policy per data type per
+    tag). See the tags card.
+examples:
+- title: Full mask unless in a privileged role
+  sql: |
+    CREATE OR REPLACE MASKING POLICY governance.mask_email AS (val STRING) RETURNS STRING ->
+      CASE WHEN IS_ROLE_IN_SESSION('PII_READER') THEN val
+           ELSE '*** masked ***' END;
+
+    ALTER TABLE crm.customers MODIFY COLUMN email SET MASKING POLICY governance.mask_email;
+- title: 'Partial mask: keep the domain'
+  sql: |
+    CREATE OR REPLACE MASKING POLICY governance.mask_email_partial AS (val STRING) RETURNS STRING ->
+      CASE WHEN IS_ROLE_IN_SESSION('PII_READER') THEN val
+           ELSE REGEXP_REPLACE(val, '^[^@]+', '*****') END;
+- title: Conditional on a consent column
+  sql: |
+    CREATE OR REPLACE MASKING POLICY governance.mask_phone_consent
+      AS (val STRING, marketing_ok BOOLEAN) RETURNS STRING ->
+      CASE WHEN marketing_ok OR IS_ROLE_IN_SESSION('PII_READER') THEN val ELSE NULL END;
+
+    ALTER TABLE crm.customers MODIFY COLUMN phone
+      SET MASKING POLICY governance.mask_phone_consent USING (phone, marketing_ok);
+related:
+- masking-policy-email-by-role
+- row-access-policy
+- tags
+- grant-privileges

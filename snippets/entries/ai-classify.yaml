@@ -1,0 +1,62 @@
+id: ai-classify
+kind: reference
+title: 'AI_CLASSIFY: put text or images into your categories'
+use_case: ai_ml
+features:
+- cortex-ai-functions
+- ai-classify
+- classification
+tooling:
+- sql
+level: beginner
+status: ga
+status_note: GA 4 Nov 2025 for text and images (release notes). Document input is preview (13 May 2026).
+docs:
+- https://docs.snowflake.com/en/sql-reference/functions/ai_classify
+- https://docs.snowflake.com/en/release-notes/2025/other/2025-11-04-cortex-aisql-operators-ga
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: Pick one or more labels from a list you define, with optional descriptions and examples to steer the model.
+syntax: |
+  AI_CLASSIFY( <input>, <categories> [, <config>] [, <return_error_details>] )
+  -- categories: ['a', 'b'] or [{'label': 'a', 'description': '...'}, ...]
+  -- config:     {'task_description': '...', 'output_mode': 'multi', 'examples': [...]}
+options:
+- name: input
+  values: string, image, document, PROMPT()
+  does: What to classify. Case sensitive.
+- name: categories
+  values: array of ≥2 labels or {label, description}
+  does: Descriptions (≤25 words) improve accuracy.
+- name: task_description
+  values: ≤50 words
+  does: Explain what the classification is for.
+- name: output_mode
+  values: '''single'' | ''multi'''
+  default: '''single'''
+  does: Allow several labels.
+- name: examples
+  values: '[{input, labels, explanation}]'
+  does: Few-shot examples (not for documents).
+- name: Return
+  values: '{"labels": [...]}'
+  does: Read the first label with :labels[0]::STRING.
+examples:
+- title: Single label
+  sql: |
+    SELECT review_id,
+           AI_CLASSIFY(review_text, ['delivery', 'quality', 'price', 'service']):labels[0]::STRING AS topic
+    FROM sales.reviews;
+- title: Multi-label with a task description
+  sql: |
+    SELECT AI_CLASSIFY(
+      review_text,
+      ['delivery', 'quality', 'price', 'service'],
+      {'task_description': 'Which aspects of the purchase does the customer mention?',
+       'output_mode': 'multi'}
+    ):labels AS topics
+    FROM sales.reviews;
+related:
+- ai-classify-support-tickets
+- ai-complete
+- ai-filter

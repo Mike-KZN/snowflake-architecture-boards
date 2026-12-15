@@ -1,0 +1,70 @@
+id: cortex-search
+kind: reference
+title: 'Cortex Search: managed hybrid search for RAG and apps'
+use_case: ai_ml
+features:
+- cortex-search
+- rag
+- vector-search
+tooling:
+- sql
+level: intermediate
+status: verify
+status_note: Release status not confirmed in the release notes yet; syntax checked against the reference page on
+  2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-cortex-search
+- https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-search/query-cortex-search-service
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: Point a service at a text column and Snowflake builds and refreshes a keyword + vector index. Query it
+  from apps, agents or SQL.
+syntax: |
+  CREATE [OR REPLACE] CORTEX SEARCH SERVICE [IF NOT EXISTS] <name>
+    ON <text_column>
+    [ ATTRIBUTES <col>, ... ]
+    WAREHOUSE = <wh>
+    TARGET_LAG = '<n> minutes|hours|days'
+    [ EMBEDDING_MODEL = '<model>' ]
+  AS <select including the text column and attributes>;
+
+  SELECT PARSE_JSON(SNOWFLAKE.CORTEX.SEARCH_PREVIEW('<service>', '<json query>'))['results'];
+options:
+- name: 'ON'
+  does: The text column that's searched.
+- name: ATTRIBUTES
+  does: Columns you can filter on at query time; must be in the source query.
+- name: TARGET_LAG
+  does: How far behind the source table the index may be.
+- name: EMBEDDING_MODEL
+  default: snowflake-arctic-embed-m-v1.5
+  does: Can't be changed after creation.
+- name: Other defaults
+  values: REFRESH_MODE INCREMENTAL, INITIALIZE ON_CREATE
+  does: Refreshes are incremental by default.
+- name: Query JSON
+  values: query, columns, filter (@eq, @contains, @gte, @lte, @and, @or, @not), limit (default 10, max 1000)
+  does: SEARCH_PREVIEW is for testing; apps should use the REST or Python API.
+examples:
+- title: Search over knowledge-base articles
+  sql: |
+    CREATE OR REPLACE CORTEX SEARCH SERVICE support.kb_search
+      ON body
+      ATTRIBUTES product, language
+      WAREHOUSE = cortex_wh
+      TARGET_LAG = '1 hour'
+    AS
+    SELECT article_id, title, body, product, language
+    FROM support.kb_articles;
+- title: Try it from SQL
+  sql: |
+    SELECT PARSE_JSON(SNOWFLAKE.CORTEX.SEARCH_PREVIEW(
+      'support.kb_search',
+      '{"query": "reset password", "columns": ["TITLE", "BODY"],
+        "filter": {"@eq": {"PRODUCT": "portal"}}, "limit": 5}'
+    ))['results'] AS results;
+notes:
+- SEARCH_PREVIEW takes only string literals, has a 300 KB response cap and is slower than the APIs.
+related:
+- ai-complete
+- create-dynamic-table

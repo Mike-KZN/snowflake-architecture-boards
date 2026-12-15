@@ -1,0 +1,91 @@
+id: create-warehouse
+kind: reference
+title: 'CREATE WAREHOUSE: size, suspend, scale out'
+use_case: performance
+features:
+- warehouses
+- multi-cluster
+- query-acceleration
+tooling:
+- sql
+level: beginner
+status: ga
+status_note: Core feature, generally available. Checked against the reference page on 2026-12-15. Multi-cluster
+  and query acceleration need Enterprise Edition.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-warehouse
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: Compute for queries and loads. Size for how heavy a query is, multi-cluster for how many run at once, and
+  keep AUTO_SUSPEND short to save credits.
+syntax: |
+  CREATE [OR REPLACE] WAREHOUSE [IF NOT EXISTS] <name> WITH
+    WAREHOUSE_SIZE = XSMALL | SMALL | MEDIUM | LARGE | XLARGE | ... | X6LARGE
+    [ WAREHOUSE_TYPE = STANDARD | 'SNOWPARK-OPTIMIZED' ]
+    [ GENERATION = '1' | '2' ]
+    [ AUTO_SUSPEND = <seconds> ] [ AUTO_RESUME = TRUE ] [ INITIALLY_SUSPENDED = TRUE ]
+    [ MIN_CLUSTER_COUNT = n MAX_CLUSTER_COUNT = n SCALING_POLICY = STANDARD | ECONOMY ]
+    [ RESOURCE_MONITOR = <monitor> ]
+    [ ENABLE_QUERY_ACCELERATION = TRUE QUERY_ACCELERATION_MAX_SCALE_FACTOR = n ]
+    [ STATEMENT_TIMEOUT_IN_SECONDS = n ] [ STATEMENT_QUEUED_TIMEOUT_IN_SECONDS = n ];
+options:
+- name: WAREHOUSE_SIZE
+  values: XSMALL … X6LARGE
+  default: XSMALL
+  does: Each step up doubles compute and credits per hour. Bigger helps big single queries.
+- name: WAREHOUSE_TYPE
+  values: STANDARD | 'SNOWPARK-OPTIMIZED' | ADAPTIVE
+  default: STANDARD
+  does: Snowpark-optimized gives more memory per node for ML/Python (defaults to MEDIUM).
+- name: GENERATION
+  values: '''1'' | ''2'''
+  default: '''2'''
+  does: Standard warehouses only; quote the value.
+- name: AUTO_SUSPEND
+  values: seconds; 0/NULL = never
+  default: '600'
+  does: Idle time before suspending. 60 is common for BI and ELT.
+- name: AUTO_RESUME
+  values: TRUE | FALSE
+  default: 'TRUE'
+  does: Start automatically when a query arrives.
+- name: INITIALLY_SUSPENDED
+  values: TRUE | FALSE
+  default: 'FALSE'
+  does: Don't start (and bill) on creation.
+- name: MIN/MAX_CLUSTER_COUNT
+  values: 1–n
+  default: 1 / 1
+  does: 'Enterprise: more clusters for more concurrent users. MIN = MAX runs all clusters (maximized); MIN < MAX
+    auto-scales.'
+- name: SCALING_POLICY
+  values: STANDARD | ECONOMY
+  default: STANDARD
+  does: STANDARD adds clusters to avoid queuing; ECONOMY waits to save credits.
+- name: ENABLE_QUERY_ACCELERATION
+  values: TRUE | FALSE
+  default: TRUE (standard)
+  does: 'Enterprise: offload parts of big scans to shared compute. Scale factor 0–100, default 8.'
+- name: STATEMENT_TIMEOUT_IN_SECONDS
+  values: seconds
+  does: Kill queries that run longer; a useful guard on ad-hoc warehouses.
+examples:
+- title: BI warehouse that scales out for concurrency
+  sql: |
+    CREATE OR REPLACE WAREHOUSE bi_wh WITH
+      WAREHOUSE_SIZE = SMALL
+      AUTO_SUSPEND = 60
+      AUTO_RESUME = TRUE
+      INITIALLY_SUSPENDED = TRUE
+      MIN_CLUSTER_COUNT = 1
+      MAX_CLUSTER_COUNT = 3
+      SCALING_POLICY = STANDARD
+      STATEMENT_TIMEOUT_IN_SECONDS = 1800;
+- title: Resize or pause on demand
+  sql: |
+    ALTER WAREHOUSE transform_wh SET WAREHOUSE_SIZE = LARGE;   -- applies to new queries
+    ALTER WAREHOUSE transform_wh SUSPEND;
+related:
+- resource-monitor
+- clustering-keys
+- search-optimization

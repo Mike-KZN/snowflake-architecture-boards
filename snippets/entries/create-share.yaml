@@ -1,0 +1,63 @@
+id: create-share
+kind: reference
+title: 'Secure data sharing: CREATE SHARE and consume it'
+use_case: serve
+features:
+- data-sharing
+- shares
+- secure-views
+tooling:
+- sql
+level: intermediate
+status: ga
+status_note: Core feature, generally available. Checked against the reference page on 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-share
+- https://docs.snowflake.com/en/sql-reference/sql/alter-share
+- https://docs.snowflake.com/en/sql-reference/sql/create-database
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: Give another Snowflake account live, read-only access to tables and secure views without copying data.
+  The provider grants objects to a share; the consumer mounts it as a database.
+syntax: |
+  -- Provider
+  CREATE [OR REPLACE] SHARE [IF NOT EXISTS] <share> [SECURE_OBJECTS_ONLY = TRUE | FALSE];
+  GRANT USAGE  ON DATABASE <db>              TO SHARE <share>;
+  GRANT USAGE  ON SCHEMA <db>.<schema>       TO SHARE <share>;
+  GRANT SELECT ON TABLE | VIEW <db>.<s>.<obj> TO SHARE <share>;
+  ALTER SHARE <share> ADD ACCOUNTS = <org>.<account> [, ...];
+
+  -- Consumer
+  CREATE DATABASE <name> FROM SHARE <provider_org>.<provider_account>.<share>;
+options:
+- name: SECURE_OBJECTS_ONLY
+  values: TRUE | FALSE
+  default: 'TRUE'
+  does: Only secure views can be shared. Setting FALSE allows normal views and can't be undone.
+- name: ADD | REMOVE ACCOUNTS
+  values: org.account or account locator
+  does: Who can mount the share. Consumers must be in the same region unless you use listings / replication.
+- name: IMPORT SHARE (consumer privilege)
+  does: Needed to create a database from a share. The resulting database can't be cloned; retention settings don't
+    apply.
+examples:
+- title: Share a reporting view with a partner
+  sql: |
+    CREATE OR REPLACE SHARE partner_reporting;
+
+    GRANT USAGE  ON DATABASE analytics                      TO SHARE partner_reporting;
+    GRANT USAGE  ON SCHEMA   analytics.share                TO SHARE partner_reporting;
+    GRANT SELECT ON VIEW     analytics.share.v_orders_by_region TO SHARE partner_reporting;
+
+    ALTER SHARE partner_reporting ADD ACCOUNTS = partnerorg.partner_prod;
+- title: Consumer side
+  sql: |
+    CREATE DATABASE acme_shared FROM SHARE acmeorg.acme_prod.partner_reporting;
+    SELECT * FROM acme_shared.share.v_orders_by_region LIMIT 10;
+notes:
+- The consumer's 'provider_account' format above (org.account) follows the ALTER SHARE identifier format; check
+  your provider's exact identifier with SHOW SHARES.
+- For other regions or clouds, or for many consumers, publish a listing instead.
+related:
+- create-view
+- grant-privileges

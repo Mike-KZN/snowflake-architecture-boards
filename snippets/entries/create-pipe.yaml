@@ -1,0 +1,67 @@
+id: create-pipe
+kind: reference
+title: 'CREATE PIPE: Snowpipe auto-loading'
+use_case: ingest
+features:
+- snowpipe
+- copy-into
+- event-notifications
+tooling:
+- sql
+level: intermediate
+status: ga
+status_note: Core command, generally available. Options checked against the reference page on 2026-12-15. Auto-ingest
+  from internal stages is preview (AWS only).
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-pipe
+- https://docs.snowflake.com/en/sql-reference/sql/alter-pipe
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: A pipe is a saved COPY INTO statement that runs serverlessly whenever new files land. Use it for files
+  that arrive all day, rather than a scheduled batch COPY.
+syntax: |
+  CREATE [OR REPLACE] PIPE [IF NOT EXISTS] <name>
+    [ AUTO_INGEST = TRUE | FALSE ]
+    [ AWS_SNS_TOPIC = '<arn>' | INTEGRATION = '<NOTIFICATION_INTEGRATION>' ]
+    [ ERROR_INTEGRATION = <notification_integration> ]
+    AS COPY INTO <table> FROM @<stage> ...
+options:
+- name: AUTO_INGEST
+  values: TRUE | FALSE
+  does: 'TRUE: load when the cloud bucket sends an event notification. FALSE: you call the Snowpipe REST API to
+    say which files arrived.'
+- name: INTEGRATION
+  values: '''UPPERCASE_NAME'''
+  does: Notification integration for the queue. Needed for auto-ingest on Azure and GCS (and S3 multi-queue).
+- name: AWS_SNS_TOPIC
+  values: SNS topic ARN
+  does: S3 only, when events fan out through SNS. Can't be combined with INTEGRATION.
+- name: ERROR_INTEGRATION
+  values: notification integration
+  does: Send load-error notifications to a queue/topic.
+- name: AS <copy>
+  does: The COPY INTO statement the pipe runs. It can't use FILES, ON_ERROR = ABORT_STATEMENT, SIZE_LIMIT, PURGE,
+    FORCE, LOAD_UNCERTAIN_FILES, RETURN_FAILED_ONLY or VALIDATION_MODE.
+examples:
+- title: Auto-ingest from S3
+  sql: |
+    CREATE OR REPLACE PIPE raw.orders_pipe
+      AUTO_INGEST = TRUE
+      AS
+      COPY INTO raw.orders
+      FROM @raw.s3_orders
+      FILE_FORMAT = (TYPE = PARQUET)
+      MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE;
+
+    SHOW PIPES LIKE 'orders_pipe';   -- notification_channel = the queue to point S3 events at
+- title: Check it and backfill files that landed before the pipe existed
+  sql: |
+    SELECT SYSTEM$PIPE_STATUS('raw.orders_pipe');
+    ALTER PIPE raw.orders_pipe REFRESH;   -- only files staged in the last 7 days; meant for one-off fixes
+notes:
+- ALTER PIPE … REFRESH only loads files staged in the last 7 days, skips files already loaded, and is meant for
+  short-term fixes, not routine use. Add PREFIX = 'sub/path/' or MODIFIED_AFTER = '<ISO timestamp>' to narrow it.
+- Snowpipe skips files already loaded by the same pipe or by a COPY INTO.
+related:
+- copy-into-table
+- create-stage

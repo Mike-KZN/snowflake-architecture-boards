@@ -1,0 +1,90 @@
+id: ai-complete
+kind: reference
+title: 'AI_COMPLETE: call an LLM from SQL'
+use_case: ai_ml
+features:
+- cortex-ai-functions
+- llm
+- structured-output
+tooling:
+- sql
+level: beginner
+status: verify
+status_note: Release status not confirmed in the release notes yet; syntax checked against the reference page on
+  2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/functions/ai_complete
+- https://docs.snowflake.com/en/sql-reference/functions/ai_complete-single-string
+- https://docs.snowflake.com/en/sql-reference/functions/ai_complete-structured-outputs
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: Send a prompt (often built from row data) to a hosted model and get text or structured JSON back, row by
+  row. AI_COMPLETE replaces the older COMPLETE function.
+syntax: |
+  AI_COMPLETE(
+    model => '<model>',
+    prompt => <string>,
+    [ model_parameters => { 'temperature': 0, 'top_p': 0, 'max_tokens': 4096, 'guardrails': FALSE } ],
+    [ response_format => { 'type': 'json', 'schema': {...} } ],
+    [ show_details => TRUE ]
+  )
+options:
+- name: model
+  values: e.g. 'claude-sonnet-5', 'claude-haiku-4-5', 'llama3.3-70b', 'mistral-large3'
+  does: Which model. Availability depends on region and cross-region inference settings.
+- name: temperature
+  values: 0–1
+  default: '0'
+  does: Higher = more varied output.
+- name: top_p
+  values: 0–1
+  default: '0'
+  does: Alternative randomness control; change one of temperature/top_p, not both.
+- name: max_tokens
+  values: integer
+  default: '4096'
+  does: Cap on output length (and cost).
+- name: guardrails
+  values: TRUE | FALSE
+  default: 'FALSE'
+  does: Filter unsafe responses with Cortex Guard (extra compute charge).
+- name: response_format
+  does: JSON schema the answer must follow. With show_details the result is in structured_output.
+- name: show_details
+  values: TRUE | FALSE
+  does: Return an object with the response plus model, created time and token usage.
+- name: return_error_details
+  values: TRUE | FALSE
+  does: 'Last argument in every form: return {value, error} instead of NULL when a row fails.'
+examples:
+- title: Summarise each ticket
+  sql: |
+    SELECT ticket_id,
+           AI_COMPLETE('claude-haiku-4-5',
+                       'Summarise this support ticket in one sentence: ' || ticket_text) AS summary
+    FROM support.tickets
+    LIMIT 20;
+- title: Structured output
+  sql: |
+    SELECT AI_COMPLETE(
+      model => 'claude-sonnet-5',
+      prompt => 'Extract the product and the problem from: ' || ticket_text,
+      model_parameters => {'temperature': 0, 'max_tokens': 300},
+      response_format => {'type': 'json',
+                          'schema': {'type': 'object',
+                                     'properties': {'product': {'type': 'string'},
+                                                    'problem': {'type': 'string'}},
+                                     'required': ['product', 'problem'],
+                                     'additionalProperties': false}}
+    ) AS extracted
+    FROM support.tickets;
+notes:
+- Access needs the SNOWFLAKE.CORTEX_USER database role (granted to PUBLIC by default in many accounts; check yours).
+- 'Billed per token: test on LIMIT 20 before running on a whole table.'
+- 'For OpenAI (GPT) models the schema must list every property in required and set additionalProperties: false on
+  every object; doing that always keeps one schema portable.'
+related:
+- ai-classify
+- ai-extract
+- ai-filter
+- cortex-search

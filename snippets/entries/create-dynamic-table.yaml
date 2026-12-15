@@ -1,0 +1,68 @@
+id: create-dynamic-table
+kind: reference
+title: 'CREATE DYNAMIC TABLE: declarative pipelines'
+use_case: transform
+features:
+- dynamic-tables
+tooling:
+- sql
+level: intermediate
+status: ga
+status_note: Dynamic tables GA 29 Apr 2024 (release notes). Adaptive refresh mode GA 30 Jul 2026.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-dynamic-table
+- https://docs.snowflake.com/en/release-notes/2024/other/2024-04-29-dynamic-tables
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: Write the SELECT you want kept up to date and say how stale it may get. Snowflake works out when and how
+  to refresh, including chains of dynamic tables.
+syntax: |
+  CREATE [OR REPLACE] DYNAMIC TABLE <name>
+    TARGET_LAG = '<n> seconds|minutes|hours|days' | DOWNSTREAM
+    WAREHOUSE = <wh>
+    [ REFRESH_MODE = AUTO | FULL | INCREMENTAL | ADAPTIVE | CUSTOM_INCREMENTAL ]
+    [ INITIALIZE = ON_CREATE | ON_SCHEDULE ]
+  AS <select>
+options:
+- name: TARGET_LAG
+  values: '''<n> minutes'' etc. | DOWNSTREAM'
+  does: Maximum staleness, minimum 60 seconds. DOWNSTREAM refreshes only when a dynamic table that reads this one
+    needs it. Must be ≥ the lag of any upstream dynamic table.
+- name: WAREHOUSE
+  values: warehouse name
+  does: Compute used for refreshes.
+- name: REFRESH_MODE
+  values: AUTO | FULL | INCREMENTAL | ADAPTIVE | CUSTOM_INCREMENTAL
+  default: AUTO
+  does: How refreshes work. AUTO picks for you. Can't be changed with ALTER; recreate the table.
+- name: INITIALIZE
+  values: ON_CREATE | ON_SCHEDULE
+  default: ON_CREATE
+  does: Fill the table now, or at the first scheduled refresh. Can't be changed later.
+examples:
+- title: 'Two-step pipeline: clean, then aggregate'
+  sql: |
+    CREATE OR REPLACE DYNAMIC TABLE staging.orders_clean
+      TARGET_LAG = DOWNSTREAM
+      WAREHOUSE = transform_wh
+    AS
+    SELECT order_id, customer_id, order_date, amount
+    FROM raw.orders
+    WHERE amount IS NOT NULL;
+
+    CREATE OR REPLACE DYNAMIC TABLE analytics.daily_sales
+      TARGET_LAG = '1 hour'
+      WAREHOUSE = transform_wh
+    AS
+    SELECT order_date, SUM(amount) AS sales
+    FROM staging.orders_clean
+    GROUP BY order_date;
+- title: Operate it
+  sql: |
+    ALTER DYNAMIC TABLE analytics.daily_sales REFRESH;   -- refresh now
+    ALTER DYNAMIC TABLE analytics.daily_sales SUSPEND;   -- pause
+    SHOW DYNAMIC TABLES LIKE 'daily_sales';             -- refresh_mode, lag, state
+related:
+- dynamic-table-incremental-rollup
+- create-stream
+- create-task

@@ -1,0 +1,78 @@
+id: create-stage
+kind: reference
+title: 'CREATE STAGE: where files sit before loading'
+use_case: ingest
+features:
+- stages
+- storage-integration
+- directory-tables
+tooling:
+- sql
+level: beginner
+status: ga
+status_note: Core command, generally available. Options checked against the reference page on 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-stage
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: 'A stage is a named pointer to files: either Snowflake-managed storage (internal) or your own bucket (external).
+  COPY INTO, Snowpipe and INFER_SCHEMA all read from stages.'
+syntax: |
+  -- Internal (Snowflake stores the files)
+  CREATE [OR REPLACE] [TEMPORARY] STAGE [IF NOT EXISTS] <name>
+    [ ENCRYPTION = (TYPE = 'SNOWFLAKE_FULL' | 'SNOWFLAKE_SSE') ]
+    [ DIRECTORY = (ENABLE = TRUE|FALSE [AUTO_REFRESH = TRUE|FALSE]) ]
+    [ FILE_FORMAT = (FORMAT_NAME = '<fmt>' | TYPE = CSV|JSON|PARQUET|...) ]
+
+  -- External (your bucket)
+  CREATE STAGE <name>
+    URL = 's3://<bucket>/<path>/'
+    STORAGE_INTEGRATION = <integration>
+    [ DIRECTORY = (...) ] [ FILE_FORMAT = (...) ]
+options:
+- name: URL
+  values: '''s3://…'', ''azure://…'', ''gcs://…'''
+  default: none (internal stage)
+  does: Bucket and folder for an external stage. Leave it out to create an internal stage. Always keep it in single
+    quotes.
+- name: STORAGE_INTEGRATION
+  values: integration name
+  does: Lets Snowflake authenticate to the bucket without keys in the stage. Preferred over CREDENTIALS.
+- name: FILE_FORMAT
+  values: FORMAT_NAME = '…' or TYPE = …
+  default: TYPE = CSV
+  does: Default format for anything read from this stage. FORMAT_NAME and TYPE can't be combined.
+- name: DIRECTORY
+  values: ENABLE, AUTO_REFRESH
+  default: ENABLE = FALSE
+  does: Adds a directory table that lists the staged files, so you can query file names, sizes and dates.
+- name: ENCRYPTION
+  values: '''SNOWFLAKE_FULL'' | ''SNOWFLAKE_SSE'''
+  default: SNOWFLAKE_FULL
+  does: Internal stages only. Can't be changed later. SSE doesn't support Tri-Secret Secure.
+- name: TEMPORARY
+  does: Stage lasts for the session. Dropping a temporary internal stage deletes its files; an external one leaves
+    them.
+examples:
+- title: Internal stage with a default CSV format
+  sql: |
+    CREATE OR REPLACE STAGE raw.landing
+      FILE_FORMAT = (TYPE = CSV SKIP_HEADER = 1)
+      DIRECTORY = (ENABLE = TRUE);
+
+    LIST @raw.landing;                       -- what files are there
+    SELECT * FROM DIRECTORY(@raw.landing);   -- same, as a table
+- title: External S3 stage through a storage integration
+  sql: |
+    CREATE OR REPLACE STAGE raw.s3_orders
+      URL = 's3://acme-landing/orders/'
+      STORAGE_INTEGRATION = s3_landing_int
+      FILE_FORMAT = (TYPE = PARQUET);
+notes:
+- Copy options (ON_ERROR, PURGE …) don't belong on the stage; put them on COPY INTO.
+- Files in archival storage classes (e.g. S3 Glacier Deep Archive) can't be read until restored.
+related:
+- create-file-format
+- copy-into-table
+- create-pipe
+- infer-schema

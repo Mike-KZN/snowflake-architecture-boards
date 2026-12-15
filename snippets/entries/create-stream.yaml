@@ -1,0 +1,70 @@
+id: create-stream
+kind: reference
+title: 'CREATE STREAM: change data capture on a table'
+use_case: transform
+features:
+- streams
+- cdc
+tooling:
+- sql
+level: intermediate
+status: ga
+status_note: Core command, generally available. Options checked against the reference page on 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-stream
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: A stream remembers a position in a table and returns the rows inserted, updated or deleted since then.
+  Reading it in a DML statement moves the position forward.
+syntax: |
+  CREATE [OR REPLACE] STREAM [IF NOT EXISTS] <name>
+    ON TABLE <table> | ON VIEW <view>
+    [ AT | BEFORE (TIMESTAMP => ... | OFFSET => ... | STATEMENT => ...) ]
+    [ APPEND_ONLY = TRUE | FALSE ]
+    [ SHOW_INITIAL_ROWS = TRUE | FALSE ]
+
+  CREATE STREAM <name> ON EXTERNAL TABLE <ext_table> INSERT_ONLY = TRUE
+options:
+- name: APPEND_ONLY
+  values: TRUE | FALSE
+  default: 'FALSE'
+  does: Only track inserts. Cheaper; ignores updates, deletes and truncates.
+- name: SHOW_INITIAL_ROWS
+  values: TRUE | FALSE
+  default: 'FALSE'
+  does: The first read also returns the rows that already existed when the stream was created.
+- name: INSERT_ONLY
+  values: 'TRUE'
+  does: Required for streams on external tables. Tracks new files only.
+- name: AT | BEFORE
+  values: TIMESTAMP, OFFSET, STATEMENT, STREAM
+  does: Start from a past point (uses Time Travel on the source). Fails if no change data exists there.
+- name: METADATA$ACTION
+  values: INSERT | DELETE
+  does: 'Column on every stream row: what happened.'
+- name: METADATA$ISUPDATE
+  values: TRUE | FALSE
+  does: TRUE when the INSERT/DELETE pair is really an UPDATE.
+- name: METADATA$ROW_ID
+  does: Stable ID of the source row, useful for matching.
+examples:
+- title: Capture changes and apply them
+  sql: |
+    CREATE OR REPLACE STREAM raw.customers_changes ON TABLE raw.customers;
+
+    -- Reading the stream inside DML consumes it (offset moves at commit)
+    INSERT INTO audit.customer_changes
+    SELECT customer_id, email, METADATA$ACTION, METADATA$ISUPDATE, CURRENT_TIMESTAMP()
+    FROM raw.customers_changes;
+- title: Has anything changed?
+  sql: |
+    SELECT SYSTEM$STREAM_HAS_DATA('raw.customers_changes');
+notes:
+- A plain SELECT does not consume the stream; only DML does. Put several statements that must see the same changes
+  in one BEGIN … COMMIT.
+- If a stream isn't consumed within the source table's data retention period it can go stale.
+- Recreating the source with CREATE OR REPLACE breaks a stream on it.
+related:
+- create-task
+- merge
+- create-dynamic-table

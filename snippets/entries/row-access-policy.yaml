@@ -1,0 +1,56 @@
+id: row-access-policy
+kind: reference
+title: 'Row access policies: row-level security'
+use_case: govern
+features:
+- row-access-policies
+- row-level-security
+tooling:
+- sql
+level: intermediate
+status: ga
+status_note: Generally available; needs Enterprise Edition or higher. Checked against the docs on 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-row-access-policy
+- https://docs.snowflake.com/en/user-guide/security-row-intro
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: A policy returns TRUE for rows the current user may see. The common pattern looks up an entitlement (mapping)
+  table, so access is managed as data rather than code.
+syntax: |
+  CREATE [OR REPLACE] ROW ACCESS POLICY [IF NOT EXISTS] <name>
+    AS (<arg> <type> [, ...]) RETURNS BOOLEAN -> <expression>;
+
+  ALTER TABLE <t> ADD ROW ACCESS POLICY <name> ON (<col> [, ...]);
+  ALTER TABLE <t> DROP ROW ACCESS POLICY <name>;
+options:
+- name: Arguments
+  does: The columns the decision needs, mapped by position from ON (…).
+- name: Body
+  does: Any boolean expression; a subquery against a mapping table is the usual pattern. Keep subqueries simple.
+- name: IS_ROLE_IN_SESSION
+  does: Recommended over CURRENT_ROLE() when role hierarchy or secondary roles matter.
+- name: Changing the signature
+  does: Can't be done while attached. Detach, drop and recreate.
+examples:
+- title: Region access driven by a mapping table
+  sql: |
+    CREATE OR REPLACE TABLE governance.region_access (role_name STRING, region STRING);
+    INSERT INTO governance.region_access VALUES ('SALES_EU','EU'), ('SALES_NA','NA');
+
+    CREATE OR REPLACE ROW ACCESS POLICY governance.rap_region AS (region STRING) RETURNS BOOLEAN ->
+      IS_ROLE_IN_SESSION('SALES_GLOBAL')
+      OR EXISTS (
+           SELECT 1 FROM governance.region_access m
+           WHERE m.region = region
+             AND IS_ROLE_IN_SESSION(m.role_name)
+         );
+
+    ALTER TABLE analytics.orders ADD ROW ACCESS POLICY governance.rap_region ON (region);
+notes:
+- The mapping-table query is written for this card, not copied from the docs. Test it with each role before rollout
+  (USE ROLE … ; SELECT COUNT(*) …).
+- Combining row access and masking policies on the same objects can raise errors; see the docs' notes.
+related:
+- masking-policy
+- grant-privileges

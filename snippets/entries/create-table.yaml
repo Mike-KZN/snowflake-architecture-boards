@@ -1,0 +1,93 @@
+id: create-table
+kind: reference
+title: 'CREATE TABLE: permanent, transient, temporary, CTAS, LIKE, CLONE'
+use_case: model
+features:
+- tables
+- constraints
+- ctas
+tooling:
+- sql
+level: beginner
+status: ga
+status_note: Core feature, generally available. Checked against the reference page on 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-table
+- https://docs.snowflake.com/en/sql-reference/constraints-overview
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: The everyday table options in one place, including which constraints Snowflake actually enforces (only
+  NOT NULL and CHECK on standard tables).
+syntax: |
+  CREATE [OR REPLACE] [TRANSIENT | TEMPORARY] TABLE [IF NOT EXISTS] <name> (
+    <col> <type> [NOT NULL] [DEFAULT <expr> | AUTOINCREMENT | IDENTITY] [COMMENT '...'],
+    ...
+    [, PRIMARY KEY (<col>) [RELY]] [, FOREIGN KEY (<col>) REFERENCES <t>(<col>)]
+  )
+  [ CLUSTER BY (<expr>, ...) | CLUSTER BY AUTO ]
+  [ DATA_RETENTION_TIME_IN_DAYS = n ]
+  [ CHANGE_TRACKING = TRUE ]
+  [ COPY GRANTS ] [ COMMENT = '...' ];
+
+  CREATE TABLE <name> AS SELECT ...;        -- CTAS
+  CREATE TABLE <name> LIKE <source>;        -- structure only
+  CREATE TABLE <name> CLONE <source>;       -- zero-copy data copy
+options:
+- name: TRANSIENT
+  does: Persists across sessions but has no Fail-safe and at most 1 day of Time Travel. Cheaper for staging and
+    rebuildable data.
+- name: TEMPORARY
+  does: Exists only for your session; dropped automatically.
+- name: DEFAULT / AUTOINCREMENT (IDENTITY)
+  values: expression / START n INCREMENT n
+  default: start 1, step 1
+  does: Value when an INSERT omits the column. AUTOINCREMENT is for numbers; can't be combined with DEFAULT. Numbers
+    aren't guaranteed gap-free.
+- name: NOT NULL / CHECK
+  does: Enforced.
+- name: PRIMARY KEY / UNIQUE / FOREIGN KEY
+  does: Not enforced on standard tables (enforced on hybrid tables). Still useful as documentation and for BI tools.
+    Add RELY, once you trust the data, so the optimizer can use them for join elimination.
+- name: CLUSTER BY
+  values: (cols/exprs) | AUTO
+  default: none
+  does: Clustering key for very large tables. See the clustering card.
+- name: DATA_RETENTION_TIME_IN_DAYS
+  values: 0–1 (Standard), 0–90 (Enterprise)
+  default: '1'
+  does: Time Travel window. 0 turns it off.
+- name: CHANGE_TRACKING
+  values: TRUE | FALSE
+  default: 'FALSE'
+  does: Keeps change metadata so you can use streams or the CHANGES clause.
+- name: COPY GRANTS
+  does: 'With OR REPLACE, LIKE or CLONE: keep the existing privileges (not ownership).'
+examples:
+- title: A dimension table
+  sql: |
+    CREATE OR REPLACE TABLE core.dim_customer (
+      customer_sk   NUMBER AUTOINCREMENT,
+      customer_id   VARCHAR NOT NULL,
+      email         VARCHAR,
+      segment       VARCHAR DEFAULT 'unknown',
+      valid_from    TIMESTAMP_NTZ NOT NULL,
+      valid_to      TIMESTAMP_NTZ,
+      CONSTRAINT pk_dim_customer PRIMARY KEY (customer_sk)
+    )
+    COMMENT = 'One row per customer version (SCD2)';
+- title: Staging table that doesn't need Fail-safe
+  sql: |
+    CREATE OR REPLACE TRANSIENT TABLE staging.orders_today
+      DATA_RETENTION_TIME_IN_DAYS = 0
+    AS
+    SELECT * FROM raw.orders WHERE order_date = CURRENT_DATE();
+- title: Rebuild a table without losing its grants
+  sql: |
+    CREATE OR REPLACE TABLE analytics.top_customers COPY GRANTS AS
+    SELECT customer_id, SUM(amount) AS revenue
+    FROM analytics.orders GROUP BY customer_id;
+related:
+- clone
+- time-travel
+- clustering-keys
+- create-view

@@ -1,0 +1,48 @@
+id: ai-filter
+kind: reference
+title: 'AI_FILTER: a yes/no question as a WHERE or JOIN condition'
+use_case: ai_ml
+features:
+- cortex-ai-functions
+- semantic-filter
+- semantic-join
+tooling:
+- sql
+level: beginner
+status: verify
+status_note: Release status not confirmed in the release notes yet; syntax checked against the reference page on
+  2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/functions/ai_filter
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: Returns TRUE or FALSE for a natural-language question, so you can filter or join rows by meaning.
+syntax: |
+  AI_FILTER( <question or text> [, <return_error_details>] )
+  AI_FILTER( PROMPT('<template with {0}, {1}>', <col0>, <col1>, ...) )
+  AI_FILTER( <predicate>, <image> )
+options:
+- name: PROMPT()
+  does: Build the question from columns; {0}, {1} are replaced by the arguments.
+- name: Return
+  values: BOOLEAN
+  does: NULL for rows that fail (unless return_error_details = TRUE).
+- name: Tips
+  does: Phrase it as a question, in plain English; avoid NULL inputs.
+examples:
+- title: Filter rows by meaning
+  sql: |
+    SELECT review_id, review_text
+    FROM sales.reviews
+    WHERE AI_FILTER(PROMPT('Does this review mention a late delivery? {0}', review_text));
+- title: Semantic join
+  sql: |
+    SELECT c.candidate_id, j.job_id
+    FROM hr.candidates c
+    JOIN hr.jobs j
+      ON AI_FILTER(PROMPT('Does this CV {0} fit this job description {1}?', c.cv_text, j.description));
+notes:
+- A semantic join calls the model for every candidate pair; filter both sides first to keep the cost down.
+related:
+- ai-complete
+- ai-classify

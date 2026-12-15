@@ -1,0 +1,67 @@
+id: tags
+kind: reference
+title: 'Object tags: classify and govern by label'
+use_case: govern
+features:
+- tags
+- classification
+- tag-based-masking
+tooling:
+- sql
+level: intermediate
+status: ga
+status_note: Core feature, generally available. Checked against the reference page on 2026-12-15. Tag propagation
+  and Snowsight tag pages need Enterprise Edition.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-tag
+- https://docs.snowflake.com/en/user-guide/object-tagging/work
+- https://docs.snowflake.com/en/sql-reference/sql/alter-tag
+- https://docs.snowflake.com/en/sql-reference/account-usage/tag_references
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: Tags are key-value labels on objects and columns (cost centre, PII, owner). Attach a masking policy to
+  a tag and every tagged column is protected.
+syntax: |
+  CREATE [OR REPLACE] TAG [IF NOT EXISTS] <name>
+    [ ALLOWED_VALUES 'a', 'b', ... ] [ MULTI_VALUE = TRUE ]
+    [ PROPAGATE = ON_DEPENDENCY_AND_DATA_MOVEMENT | ON_DEPENDENCY | ON_DATA_MOVEMENT ];
+
+  ALTER <object_type> <name> SET TAG <tag> = '<value>';
+  ALTER TABLE <t> MODIFY COLUMN <col> SET TAG <tag> = '<value>';
+  ALTER TAG <tag> SET MASKING POLICY <policy> [, MASKING POLICY <policy2>] [FORCE];
+options:
+- name: ALLOWED_VALUES
+  values: up to 5000 strings
+  does: Restrict values. Must come first among the parameters.
+- name: MULTI_VALUE
+  values: 'TRUE'
+  does: Allow several values per object. Can't be turned off later.
+- name: PROPAGATE
+  values: ON_DEPENDENCY | ON_DATA_MOVEMENT | both
+  does: 'Enterprise: copy the tag automatically to views built on, or tables loaded from, tagged objects. Conflicts
+    become ''CONFLICT'' unless ON_CONFLICT is set.'
+- name: SET MASKING POLICY (on a tag)
+  does: One masking policy per data type per tag. A policy set directly on a column wins over the tag's.
+examples:
+- title: Tag PII columns and mask them all at once
+  sql: |
+    CREATE OR REPLACE TAG governance.pii ALLOWED_VALUES 'email', 'phone', 'national_id';
+
+    ALTER TABLE crm.customers MODIFY COLUMN email SET TAG governance.pii = 'email';
+    ALTER TABLE crm.customers MODIFY COLUMN phone SET TAG governance.pii = 'phone';
+
+    ALTER TAG governance.pii SET MASKING POLICY governance.mask_email;   -- STRING columns
+- title: Cost-centre tags on warehouses
+  sql: |
+    CREATE TAG IF NOT EXISTS governance.cost_center ALLOWED_VALUES 'finance', 'marketing', 'data';
+    ALTER WAREHOUSE bi_wh SET TAG governance.cost_center = 'finance';
+- title: Where is the tag used?
+  sql: |
+    SELECT object_database, object_schema, object_name, column_name, tag_value
+    FROM SNOWFLAKE.ACCOUNT_USAGE.TAG_REFERENCES
+    WHERE tag_name = 'PII';
+notes:
+- ACCOUNT_USAGE.TAG_REFERENCES can lag by up to 2 hours.
+related:
+- masking-policy
+- data-metric-functions

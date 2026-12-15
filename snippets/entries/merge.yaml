@@ -1,0 +1,62 @@
+id: merge
+kind: reference
+title: 'MERGE: upsert and delete in one statement'
+use_case: transform
+features:
+- merge
+- upsert
+- scd
+tooling:
+- sql
+level: intermediate
+status: ga
+status_note: Core command, generally available. Options checked against the reference page on 2026-12-15. ALL BY
+  NAME is on the current reference page.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/merge
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: Compares a source with a target and, row by row, updates, deletes or inserts. The standard way to apply
+  incremental changes.
+syntax: |
+  MERGE INTO <target> [t]
+  USING <source> [s]
+  ON <join_condition>
+  WHEN MATCHED [AND <cond>] THEN UPDATE SET col = expr, ... | UPDATE ALL BY NAME | DELETE
+  WHEN NOT MATCHED [AND <cond>] THEN INSERT (cols) VALUES (exprs) | INSERT ALL BY NAME
+options:
+- name: WHEN MATCHED [AND …]
+  does: 'Row exists in both: UPDATE or DELETE. You can have several, each with its own AND; one without AND must
+    come last.'
+- name: WHEN NOT MATCHED [AND …]
+  does: 'Row only in source: INSERT.'
+- name: UPDATE ALL BY NAME / INSERT ALL BY NAME
+  does: Copy every column by matching names (order can differ). Source and target need the same column names.
+- name: ERROR_ON_NONDETERMINISTIC_MERGE
+  values: session parameter TRUE | FALSE
+  default: 'TRUE'
+  does: If one target row matches several source rows with conflicting actions, error (TRUE) or pick one at random
+    (FALSE). Fix the source instead.
+examples:
+- title: Upsert with de-duplicated source
+  sql: |
+    MERGE INTO core.customers t
+    USING (
+      SELECT * FROM raw.customers_batch
+      QUALIFY ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY updated_at DESC) = 1
+    ) s
+    ON t.customer_id = s.customer_id
+    WHEN MATCHED AND s.updated_at > t.updated_at THEN
+      UPDATE SET t.email = s.email, t.updated_at = s.updated_at
+    WHEN NOT MATCHED THEN
+      INSERT (customer_id, email, updated_at) VALUES (s.customer_id, s.email, s.updated_at);
+- title: 'Same-shaped tables: copy everything by name'
+  sql: |
+    MERGE INTO core.products t
+    USING staging.products s ON t.product_id = s.product_id
+    WHEN MATCHED THEN UPDATE ALL BY NAME
+    WHEN NOT MATCHED THEN INSERT ALL BY NAME;
+related:
+- qualify
+- create-stream
+- create-task

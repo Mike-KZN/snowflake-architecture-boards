@@ -1,0 +1,66 @@
+id: ai-extract
+kind: reference
+title: 'AI_EXTRACT: pull fields out of text and documents'
+use_case: ai_ml
+features:
+- cortex-ai-functions
+- document-ai
+- extraction
+tooling:
+- sql
+level: intermediate
+status: ga
+status_note: Listed as already GA in the 4 Nov 2025 Cortex AI Functions release note. Syntax checked 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/functions/ai_extract
+- https://docs.snowflake.com/en/release-notes/2025/other/2025-11-04-cortex-aisql-operators-ga
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: Ask questions of a text or a file (PDF, DOCX, images …) and get named answers back as JSON. Can also extract
+  lists and tables.
+syntax: |
+  AI_EXTRACT( text => <string>, responseFormat => <format> [, scores => TRUE] [, citation => TRUE] )
+  AI_EXTRACT( file => TO_FILE('@stage', 'path'), responseFormat => <format> ... )
+  -- format: {'field': 'question', ...} | ['question', ...] | [['field','question'], ...] | {'schema': {...}}
+options:
+- name: text / file
+  does: One or the other, not both. Files must be under 100 MB.
+- name: responseFormat
+  does: Object of field → question (most readable), array of questions, or a JSON schema for lists and tables.
+- name: scores
+  values: TRUE | FALSE
+  does: Add a 0–1 confidence per answer.
+- name: citation
+  values: TRUE | FALSE
+  does: Add where each answer came from. Needs cross-region inference.
+- name: Limits
+  values: 100 questions (or 10 table questions); 125 pages, or 1000 with cross-region
+  does: Each page is billed as 970 tokens.
+- name: Return
+  values: '{"error": null, "response": {...}}'
+  does: Answers are under response.
+examples:
+- title: From text
+  sql: |
+    SELECT AI_EXTRACT(
+      text => email_body,
+      responseFormat => {'order_number': 'What is the order number?',
+                         'requested_action': 'What does the customer want us to do?'}
+    ):response AS fields
+    FROM support.inbound_emails;
+- title: From invoices on a stage
+  sql: |
+    SELECT relative_path,
+           AI_EXTRACT(
+             file => TO_FILE('@finance.invoices', relative_path),
+             responseFormat => {'supplier': 'Who issued the invoice?',
+                                'total': 'What is the invoice total?',
+                                'due_date': 'When is payment due?'}
+           ):response AS fields
+    FROM DIRECTORY(@finance.invoices);
+notes:
+- Needs the SNOWFLAKE.CORTEX_USER database role. The stage needs a directory table for the second example.
+related:
+- ai-complete
+- ai-classify
+- create-stage

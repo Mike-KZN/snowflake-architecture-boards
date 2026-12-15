@@ -1,0 +1,75 @@
+id: infer-schema
+kind: reference
+title: 'INFER_SCHEMA: build a table from the files'' own columns'
+use_case: ingest
+features:
+- schema-detection
+- parquet
+- csv
+tooling:
+- sql
+level: intermediate
+status: ga
+status_note: Core command, generally available. Options checked against the reference page on 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/functions/infer_schema
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: Reads staged files and returns their column names and types, so you can create the target table without
+  typing the DDL.
+syntax: |
+  SELECT * FROM TABLE(
+    INFER_SCHEMA(
+      LOCATION => '@<stage>/<path>',
+      FILE_FORMAT => '<named_format>'
+      [, FILES => ('a.parquet', ...)] [, IGNORE_CASE => TRUE]
+      [, MAX_FILE_COUNT => n] [, MAX_RECORDS_PER_FILE => n]
+      [, KIND => 'STANDARD' | 'ICEBERG'] ));
+options:
+- name: LOCATION
+  values: '''@stage/path'''
+  does: Named or user (@~) stage, optionally narrowed to a folder or file. Table stages aren't supported.
+- name: FILE_FORMAT
+  values: named file format
+  does: Must be a named format object. For CSV, use one with PARSE_HEADER = TRUE or columns come back as c1, c2,
+    …
+- name: FILES
+  values: up to 1000 names
+  does: Only these files. Errors if one is missing.
+- name: IGNORE_CASE
+  values: TRUE | FALSE
+  default: 'FALSE'
+  does: TRUE returns column names in upper case.
+- name: MAX_FILE_COUNT / MAX_RECORDS_PER_FILE
+  values: integer
+  does: Scan less to go faster. You can't choose which files; records cap is CSV/JSON only.
+- name: KIND
+  values: '''STANDARD'' | ''ICEBERG'''
+  default: STANDARD
+  does: Return Iceberg types, recommended for Parquet going into Iceberg tables.
+- name: INFER_NESTED_TYPES
+  values: TRUE | FALSE
+  default: 'FALSE'
+  does: TRUE returns OBJECT/ARRAY/MAP structured types instead of VARIANT.
+examples:
+- title: See what's in the files
+  sql: |
+    SELECT column_name, type, nullable
+    FROM TABLE(INFER_SCHEMA(
+      LOCATION => '@raw.s3_orders/customers/',
+      FILE_FORMAT => 'raw.parquet_std'));
+- title: Create the table from it
+  sql: |
+    CREATE OR REPLACE TABLE raw.customers
+      USING TEMPLATE (
+        SELECT ARRAY_AGG(OBJECT_CONSTRUCT(*))
+        FROM TABLE(INFER_SCHEMA(
+          LOCATION => '@raw.s3_orders/customers/',
+          FILE_FORMAT => 'raw.parquet_std')));
+notes:
+- 'Supported files: Parquet, Avro, ORC, JSON, CSV.'
+- CSV/JSON columns always come back nullable, and timestamps as TIMESTAMP_NTZ.
+- The ARRAY_AGG(OBJECT_CONSTRUCT(*)) template can fail above 128 MB of output; select only the columns you need.
+related:
+- create-file-format
+- copy-into-table

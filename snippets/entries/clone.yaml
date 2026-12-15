@@ -1,0 +1,57 @@
+id: clone
+kind: reference
+title: 'CLONE: zero-copy copies of tables, schemas and databases'
+use_case: model
+features:
+- zero-copy-clone
+- time-travel
+- environments
+tooling:
+- sql
+level: beginner
+status: ga
+status_note: Core feature, generally available. Checked against the reference page on 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-clone
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: Makes an instant, writable copy that shares storage with the source until either side changes. Ideal for
+  dev/test copies of production and for restoring a past state.
+syntax: |
+  CREATE [OR REPLACE] { DATABASE | SCHEMA | TABLE } <name>
+    CLONE <source>
+    [ AT | BEFORE (TIMESTAMP => <ts> | OFFSET => -<seconds> | STATEMENT => '<query_id>') ]
+    [ IGNORE TABLES WITH INSUFFICIENT DATA RETENTION ]   -- database/schema only
+    [ IGNORE HYBRID TABLES ] [ INCLUDE INTERNAL STAGES ];
+options:
+- name: AT | BEFORE
+  values: TIMESTAMP, OFFSET, STATEMENT
+  does: Clone the state at (or just before) a past point. STATEMENT needs a query ID from the last 14 days.
+- name: IGNORE TABLES WITH INSUFFICIENT DATA RETENTION
+  does: Skip child tables whose Time Travel doesn't reach back far enough instead of failing the clone.
+- name: IGNORE HYBRID TABLES
+  does: Skip hybrid tables (they can be cloned with databases, not schemas).
+- name: COPY GRANTS
+  does: Bring the source's privileges. Without it, only future grants apply.
+- name: What comes along
+  does: 'Data, structure, comments, clustering keys, tags; named internal stages (database/schema clones); pipes
+    on external stages (they start paused). Not: external tables, internal pipes, load history.'
+examples:
+- title: Dev copy of production
+  sql: |
+    CREATE OR REPLACE DATABASE analytics_dev CLONE analytics;
+- title: Restore a table to an hour ago
+  sql: |
+    CREATE OR REPLACE TABLE core.customers_restored
+      CLONE core.customers AT (OFFSET => -3600);
+- title: Whole database as of 4 days ago
+  sql: |
+    CREATE DATABASE analytics_4d CLONE analytics
+      AT (TIMESTAMP => DATEADD(day, -4, CURRENT_TIMESTAMP())::TIMESTAMP_TZ)
+      IGNORE TABLES WITH INSUFFICIENT DATA RETENTION;
+notes:
+- Load history isn't cloned, so COPY can load the same files again into a clone.
+- Automatic clustering starts suspended on clustered clones; resume it if you need it.
+related:
+- time-travel
+- create-table

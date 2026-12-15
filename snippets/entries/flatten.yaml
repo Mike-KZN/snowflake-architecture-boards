@@ -1,0 +1,67 @@
+id: flatten
+kind: reference
+title: 'FLATTEN: turn JSON arrays and objects into rows'
+use_case: transform
+features:
+- semi-structured
+- json
+- variant
+tooling:
+- sql
+level: intermediate
+status: ga
+status_note: Core command, generally available. Options checked against the reference page on 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/functions/flatten
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: Explodes an array or object in a VARIANT column into one row per element. Use it with LATERAL so each element
+  stays linked to its parent row.
+syntax: |
+  SELECT ...
+  FROM <table> t,
+       LATERAL FLATTEN(INPUT => t.<variant_col>[:path]
+                       [, PATH => '<path>'] [, OUTER => TRUE]
+                       [, RECURSIVE => TRUE] [, MODE => 'OBJECT'|'ARRAY'|'BOTH']) f
+options:
+- name: INPUT
+  does: The VARIANT, OBJECT or ARRAY to explode. Required.
+- name: PATH
+  values: string
+  default: ''''' (top level)'
+  does: Path to the element to explode inside INPUT.
+- name: OUTER
+  values: TRUE | FALSE
+  default: 'FALSE'
+  does: Keep parent rows whose array is empty or missing (like a LEFT JOIN), with NULLs.
+- name: RECURSIVE
+  values: TRUE | FALSE
+  default: 'FALSE'
+  does: Walk all nested levels, not just one.
+- name: MODE
+  values: '''OBJECT'' | ''ARRAY'' | ''BOTH'''
+  default: BOTH
+  does: Only expand objects, only arrays, or both.
+- name: Output columns
+  values: SEQ, KEY, PATH, INDEX, VALUE, THIS
+  does: VALUE is the element; INDEX is its array position; KEY is the object key.
+examples:
+- title: One row per order line
+  sql: |
+    -- raw.orders_json.doc = {"order_id": 1, "lines": [{"sku": "A", "qty": 2}, ...]}
+    SELECT o.doc:order_id::NUMBER AS order_id,
+           l.index                 AS line_no,
+           l.value:sku::STRING     AS sku,
+           l.value:qty::NUMBER     AS qty
+    FROM raw.orders_json o,
+         LATERAL FLATTEN(INPUT => o.doc:lines) l;
+- title: Keep orders with no lines
+  sql: |
+    SELECT o.doc:order_id::NUMBER, l.value:sku::STRING
+    FROM raw.orders_json o,
+         LATERAL FLATTEN(INPUT => o.doc:lines, OUTER => TRUE) l;
+notes:
+- SEQ isn't guaranteed to be ordered or gap-free; use INDEX for array order.
+related:
+- copy-into-table
+- create-file-format
