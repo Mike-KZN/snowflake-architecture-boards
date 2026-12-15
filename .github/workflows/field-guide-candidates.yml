@@ -1,6 +1,6 @@
-# Weekly: read the feeds in snippets/sources.yaml and open a pull request with new candidates in inbox/.
+# Weekly: read the feeds in guide/sources.yaml and open a pull request with new candidates in inbox/.
 # Needs: Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
-name: Snippet candidates
+name: Field Guide candidates
 on:
   schedule:
     - cron: "17 5 * * 1"     # Mondays 05:17 UTC (07:17 Johannesburg)
@@ -28,7 +28,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"
           git add inbox
-          git commit -m "Snippet candidates $(date +%F)"
+          git commit -m "Field Guide candidates $(date +%F)"
           git push -u origin "$branch"
-          gh pr create --title "Snippet candidates $(date +%F)" \
-            --body "New posts from the snippet feeds. Review inbox/candidates-*.md; nothing is published until entries move into snippets/entries/."
+          gh pr create --title "Field Guide candidates $(date +%F)" \
+            --body "New posts from the Field Guide feeds. Review inbox/candidates-*.md; nothing is published until entries move into guide/entries/."

@@ -1,0 +1,75 @@
+id: failover-group
+kind: reference
+title: 'Replication and failover groups: business continuity across regions'
+use_case: devops
+features:
+- replication
+- failover
+- business-continuity
+tooling:
+- sql
+level: advanced
+status: ga
+status_note: Core feature, generally available. Checked against the reference page on 2026-12-15. Failover needs
+  Business Critical Edition or higher.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-failover-group
+- https://docs.snowflake.com/en/sql-reference/sql/alter-failover-group
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: Group databases and account objects (roles, users, warehouses, integrations…), replicate them to another
+  account on a schedule, and promote that account if the primary region fails.
+syntax: |
+  -- Source account
+  CREATE FAILOVER GROUP <fg>
+    OBJECT_TYPES = DATABASES, ROLES, USERS, WAREHOUSES, INTEGRATIONS, ...
+    ALLOWED_DATABASES = <db>, ...
+    [ ALLOWED_INTEGRATION_TYPES = SECURITY INTEGRATIONS, ... ]
+    ALLOWED_ACCOUNTS = <org>.<target_account>
+    REPLICATION_SCHEDULE = '<n> MINUTE' | 'USING CRON <expr> <tz>';
+
+  -- Target account
+  CREATE FAILOVER GROUP <fg> AS REPLICA OF <org>.<source_account>.<fg>;
+  ALTER FAILOVER GROUP <fg> REFRESH;      -- copy now
+  ALTER FAILOVER GROUP <fg> PRIMARY;      -- fail over: make this account primary
+  ALTER FAILOVER GROUP <fg> SUSPEND | RESUME;
+options:
+- name: OBJECT_TYPES
+  values: DATABASES, ROLES, USERS, WAREHOUSES, RESOURCE MONITORS, INTEGRATIONS, NETWORK POLICIES, SHARES, ACCOUNT
+    PARAMETERS, EXTERNAL VOLUMES, LISTINGS …
+  does: What gets replicated. DATABASES needs ALLOWED_DATABASES; SHARES needs ALLOWED_SHARES; INTEGRATIONS needs
+    ALLOWED_INTEGRATION_TYPES.
+- name: ALLOWED_ACCOUNTS
+  does: Target accounts in your organisation.
+- name: REPLICATION_SCHEDULE
+  values: interval (max 11520 min) or cron
+  does: Automatic refresh. Shorter = lower data loss on failover, more credits.
+- name: One group per database
+  does: A database can belong to only one failover group. Inbound shares can't be added.
+- name: PRIMARY
+  does: Promote the secondary. Fails while a refresh is running. Afterwards, resume refreshes on each secondary.
+examples:
+- title: Replicate the analytics database every 10 minutes
+  sql: |
+    -- in myorg.prod_af (Cape Town)
+    CREATE FAILOVER GROUP fg_analytics
+      OBJECT_TYPES = DATABASES, ROLES, WAREHOUSES
+      ALLOWED_DATABASES = analytics
+      ALLOWED_ACCOUNTS = myorg.prod_eu
+      REPLICATION_SCHEDULE = '10 MINUTE';
+
+    -- in myorg.prod_eu
+    CREATE FAILOVER GROUP fg_analytics AS REPLICA OF myorg.prod_af.fg_analytics;
+    ALTER FAILOVER GROUP fg_analytics REFRESH;
+- title: Fail over to the secondary
+  sql: |
+    -- in myorg.prod_eu
+    ALTER FAILOVER GROUP fg_analytics PRIMARY;
+notes:
+- To also move client connections, look at connection objects and client redirect (separate pages).
+- For replication without failover (e.g. lower editions), use CREATE REPLICATION GROUP; check its page for what
+  it supports.
+- The account and region names in the example are illustrative.
+related:
+- clone
+- time-travel

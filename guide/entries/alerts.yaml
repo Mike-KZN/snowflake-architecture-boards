@@ -1,0 +1,64 @@
+id: alerts
+kind: reference
+title: 'CREATE ALERT: act when a query finds something'
+use_case: devops
+features:
+- alerts
+- monitoring
+- notifications
+tooling:
+- sql
+level: beginner
+status: ga
+status_note: Core feature, generally available. Checked against the reference page on 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-alert
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: On a schedule (or when new data arrives), run a condition query; if it returns any rows, run an action
+  such as sending an email or inserting into a log table.
+syntax: |
+  CREATE [OR REPLACE] ALERT [IF NOT EXISTS] <name>
+    [ WAREHOUSE = <wh> ]                               -- omit for serverless
+    [ SCHEDULE = '<n> MINUTE' | 'USING CRON <expr> <tz>' ]   -- omit for "alert on new data"
+    [ SUSPEND_ALERT_AFTER_NUM_FAILURES = n ]
+    IF (EXISTS ( <select | show | call> ))
+    THEN <sql statement>;
+
+  ALTER ALERT <name> RESUME;
+options:
+- name: WAREHOUSE
+  does: Run on this warehouse. Leave it out for a serverless alert (needs EXECUTE MANAGED ALERT).
+- name: SCHEDULE
+  values: '''<n> MINUTE'' (max 11520) | ''USING CRON …'''
+  does: How often to check. Leave it out to create an alert that fires on new data.
+- name: IF (EXISTS (…))
+  does: 'The condition: one or more rows returned means ''fire''.'
+- name: THEN
+  does: 'The action: one statement, often CALL SYSTEM$SEND_EMAIL(…) or an INSERT.'
+- name: Lifecycle
+  does: Alerts are created suspended; run ALTER ALERT … RESUME. Errors appear only at run time, in ALERT_HISTORY.
+- name: Privileges
+  does: CREATE ALERT on the schema and EXECUTE ALERT on the account.
+examples:
+- title: Email when yesterday's load is missing
+  sql: |
+    CREATE OR REPLACE ALERT ops.missing_daily_load
+      SCHEDULE = 'USING CRON 0 7 * * * Africa/Johannesburg'
+      IF (EXISTS (
+        SELECT 1
+        FROM (SELECT COUNT(*) AS n FROM raw.orders WHERE order_date = CURRENT_DATE() - 1)
+        WHERE n = 0
+      ))
+      THEN
+        CALL SYSTEM$SEND_EMAIL('ops_email', 'data-team@example.com',
+                               'No orders loaded for yesterday',
+                               'raw.orders has no rows for yesterday. Check the pipe and the source system.');
+
+    ALTER ALERT ops.missing_daily_load RESUME;
+notes:
+- The email address must belong to a verified user in the account; see the email-notifications card.
+related:
+- email-notifications
+- create-task
+- data-metric-functions

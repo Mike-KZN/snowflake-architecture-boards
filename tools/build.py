@@ -1,7 +1,8 @@
 """Build the static site.
 
   dist/index.html     reference-architecture boards (architectures/*.yaml)
-  dist/snippets.html  snippet collection (snippets/entries/*.yaml, navigation from snippets/taxonomy.yaml)
+  dist/field-guide.html  Field Guide: reference cards and recipes (guide/entries/*.yaml, navigation from guide/taxonomy.yaml)
+  dist/snippets.html     redirect to field-guide.html (old address)
 
 Usage:  python tools/build.py                 validate + build
         python tools/build.py --check-links   also check every docs/source URL answers (needs network)
@@ -18,7 +19,7 @@ import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ARCH = ROOT / "architectures"
-SNIP = ROOT / "snippets"
+SNIP = ROOT / "guide"
 DIST = ROOT / "dist"
 # Required layer/band ids per board type. "industry" is the default.
 LAYERS_REQUIRED = {
@@ -73,7 +74,7 @@ def validate(board: dict, name: str) -> list[str]:
     return errs
 
 
-# ---------------------------------------------------------------- snippets
+# ---------------------------------------------------------------- field guide
 SNIP_REQUIRED = ["id", "title", "use_case", "features", "tooling", "level", "status", "docs",
                  "checked_against_docs", "summary"]
 SNIP_STATUSES = {"ga", "preview", "verify"}
@@ -99,7 +100,7 @@ def validate_snippet(e: dict, name: str, tax: dict) -> list[str]:
     if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", e["id"]):
         errs.append(f"{name}: id must be kebab-case")
     if e["use_case"] not in uc_ids:
-        errs.append(f"{name}: unknown use_case {e['use_case']} (see snippets/taxonomy.yaml)")
+        errs.append(f"{name}: unknown use_case {e['use_case']} (see guide/taxonomy.yaml)")
     for t in e["tooling"]:
         if t not in tax["tooling"]:
             errs.append(f"{name}: unknown tooling {t}")
@@ -167,7 +168,7 @@ def check_links(entries: list) -> list[str]:
     for e in entries:
         urls = list(e.get("docs", [])) + ([e["source"]["url"]] if e.get("source") else [])
         for u in urls:
-            req = urllib.request.Request(u, method="HEAD", headers={"User-Agent": "snippet-link-check"})
+            req = urllib.request.Request(u, method="HEAD", headers={"User-Agent": "field-guide-link-check"})
             try:
                 with urllib.request.urlopen(req, timeout=15) as r:
                     if r.status >= 400:
@@ -175,6 +176,15 @@ def check_links(entries: list) -> list[str]:
             except Exception as ex:  # noqa: BLE001
                 bad.append(f"{e['id']}: {u} -> {ex}")
     return bad
+
+
+# The page used to be snippets.html; keep old links (including ?snippet=<id>) working.
+REDIRECT = """<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Moved to the Field Guide</title>
+<meta http-equiv="refresh" content="0; url=field-guide.html">
+<script>location.replace('field-guide.html' + location.search + location.hash);</script>
+</head><body><p>This page is now the <a href="field-guide.html">Snowflake Field Guide</a>.</p></body></html>
+"""
 
 
 def main() -> int:
@@ -199,10 +209,13 @@ def main() -> int:
     template = (ROOT / "tools" / "template.html").read_text(encoding="utf-8")
     payload = json.dumps(boards, ensure_ascii=False, default=str).replace("</", "<\\/")
     (DIST / "index.html").write_text(template.replace("/*__BOARDS__*/[]", payload), encoding="utf-8")
-    snip_tpl = (ROOT / "tools" / "snippets_template.html").read_text(encoding="utf-8")
-    snip_payload = json.dumps({"taxonomy": tax, "entries": snippets}, ensure_ascii=False, default=str).replace("</", "<\\/")
-    (DIST / "snippets.html").write_text(snip_tpl.replace("/*__SNIPPETS__*/{}", snip_payload), encoding="utf-8")
-    print(f"Built dist/index.html with {len(boards)} board(s) and dist/snippets.html with {len(snippets)} snippet(s).")
+    guide_tpl = (ROOT / "tools" / "field_guide_template.html").read_text(encoding="utf-8")
+    guide_payload = json.dumps({"taxonomy": tax, "entries": snippets}, ensure_ascii=False, default=str).replace("</", "<\\/")
+    (DIST / "field-guide.html").write_text(guide_tpl.replace("/*__GUIDE__*/{}", guide_payload), encoding="utf-8")
+    (DIST / "snippets.html").write_text(REDIRECT, encoding="utf-8")
+    cards = sum(1 for e in snippets if e.get("kind") == "reference")
+    print(f"Built dist/index.html with {len(boards)} board(s) and dist/field-guide.html with "
+          f"{cards} reference card(s) and {len(snippets) - cards} recipe(s).")
     return 0
 
 

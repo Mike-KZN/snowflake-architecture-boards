@@ -1,0 +1,79 @@
+id: dbt-project
+kind: reference
+title: 'dbt projects on Snowflake: deploy and run dbt inside Snowflake'
+use_case: transform
+features:
+- dbt
+- dbt-projects
+- scheduling
+tooling:
+- dbt
+- sql
+level: intermediate
+status: verify
+status_note: Release status not confirmed in the release notes yet; syntax checked against the reference page on
+  2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-dbt-project
+- https://docs.snowflake.com/en/sql-reference/sql/execute-dbt-project
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: A DBT PROJECT object holds your dbt code (from a Git repo, stage or workspace). EXECUTE DBT PROJECT runs
+  dbt commands in Snowflake, so there is no separate dbt runner to host, and tasks can schedule it.
+syntax: |
+  CREATE [OR REPLACE] DBT PROJECT [IF NOT EXISTS] <name>
+    FROM '<@git_repo/branches/main | @stage/path | snow://workspace/...>'
+    [ DBT_VERSION = '<version>' ]
+    [ DEFAULT_TARGET = '<target>' ]
+    [ EXTERNAL_ACCESS_INTEGRATIONS = (<integration>) ];
+
+  EXECUTE DBT PROJECT <name>
+    [ ARGS = '<dbt command and options>' ]
+    [ DBT_VERSION = '...' ] [ EXTERNAL_ACCESS_INTEGRATIONS = (...) ];
+options:
+- name: FROM
+  does: 'Where the dbt project files come from: a Git repository stage path, an internal stage, a workspace or another
+    dbt project.'
+- name: DBT_VERSION
+  default: account parameter DEFAULT_DBT_VERSION
+  does: dbt Core version to run with; can be overridden per run.
+- name: DEFAULT_TARGET
+  does: profiles.yml target used when ARGS doesn't name one.
+- name: EXTERNAL_ACCESS_INTEGRATIONS
+  does: Needed for runs that reach the internet, e.g. dbt deps pulling packages.
+- name: ARGS
+  values: '''run --select …'' | ''test'' | ''build'' …'
+  does: Any dbt command plus CLI options. Options without a command default to run.
+- name: AUTO_COMPILE / DEFAULT_WRITEBACK
+  default: TRUE / TRUE
+  does: Compile on create; write run artefacts back by default.
+examples:
+- title: Project from a Git repository clone
+  sql: |
+    CREATE OR REPLACE DBT PROJECT analytics.dbt.sales_model
+      FROM '@devops.platform_repo/branches/main/dbt/sales'
+      DEFAULT_TARGET = 'prod';
+
+    EXECUTE DBT PROJECT analytics.dbt.sales_model ARGS = 'build --select tag:daily';
+- title: Run every 6 hours, then test
+  sql: |
+    CREATE OR ALTER TASK analytics.dbt.run_sales
+      WAREHOUSE = transform_wh
+      SCHEDULE = '6 hours'
+    AS
+      EXECUTE DBT PROJECT analytics.dbt.sales_model ARGS = 'run --target prod';
+
+    CREATE OR ALTER TASK analytics.dbt.test_sales
+      WAREHOUSE = transform_wh
+      AFTER analytics.dbt.run_sales
+    AS
+      EXECUTE DBT PROJECT analytics.dbt.sales_model ARGS = 'test --target prod';
+
+    ALTER TASK analytics.dbt.test_sales RESUME;
+    ALTER TASK analytics.dbt.run_sales RESUME;
+notes:
+- The docs recommend keeping the project and its tasks in the same database and schema.
+related:
+- git-repository
+- create-task
+- create-dynamic-table

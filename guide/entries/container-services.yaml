@@ -1,0 +1,99 @@
+id: container-services
+kind: reference
+title: 'Snowpark Container Services: run your own containers'
+use_case: serve
+features:
+- spcs
+- containers
+- compute-pools
+tooling:
+- sql
+- cli
+level: advanced
+status: verify
+status_note: Release status not confirmed in the release notes yet; syntax checked against the reference page on
+  2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-compute-pool
+- https://docs.snowflake.com/en/sql-reference/sql/create-image-repository
+- https://docs.snowflake.com/en/sql-reference/sql/create-service
+- https://docs.snowflake.com/en/developer-guide/snowpark-container-services/specification-reference
+- https://docs.snowflake.com/en/developer-guide/snowpark-container-services/working-with-registry-repository
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: Push a Docker image to a Snowflake image repository, give it a compute pool, and run it as a long-running
+  service with optional public endpoints, all governed by Snowflake roles.
+syntax: |
+  CREATE COMPUTE POOL [IF NOT EXISTS] <pool>
+    MIN_NODES = n MAX_NODES = n INSTANCE_FAMILY = <family>
+    [ AUTO_RESUME = TRUE ] [ AUTO_SUSPEND_SECS = 3600 ] [ INITIALLY_SUSPENDED = FALSE ];
+
+  CREATE [OR REPLACE] IMAGE REPOSITORY [IF NOT EXISTS] <repo>;
+  SHOW IMAGE REPOSITORIES;   -- repository_url to push to
+
+  CREATE SERVICE [IF NOT EXISTS] <svc>
+    IN COMPUTE POOL <pool>
+    FROM SPECIFICATION $$ <yaml> $$ | FROM @<stage> SPECIFICATION_FILE = '<file>.yaml'
+    [ MIN_INSTANCES = 1 MAX_INSTANCES = n ]
+    [ EXTERNAL_ACCESS_INTEGRATIONS = (...) ] [ QUERY_WAREHOUSE = <wh> ];
+options:
+- name: INSTANCE_FAMILY
+  values: e.g. CPU_X64_XS (SHOW COMPUTE POOL INSTANCE FAMILIES)
+  does: Machine type per node; sets cost.
+- name: MIN_NODES / MAX_NODES
+  does: Pool size range; MIN must be > 0.
+- name: AUTO_SUSPEND_SECS
+  default: '3600'
+  does: Idle time before the pool suspends; 0 never suspends.
+- name: Image path
+  values: /<db>/<schema>/<repo>/<image>:<tag>
+  does: How a spec refers to an image you pushed.
+- name: Registry login
+  values: snow spcs image-registry login
+  does: Authenticate Docker; host is <org>-<account>.registry.snowflakecomputing.com (underscores become dashes).
+- name: endpoints.public
+  default: 'false'
+  does: Expose an HTTPS endpoint; users still sign in with Snowflake. Needs BIND SERVICE ENDPOINT on the account.
+- name: Clause order
+  does: Compute pool first, then the specification, then other properties.
+examples:
+- title: Pool, repository and a service with a public endpoint
+  sql: |
+    CREATE COMPUTE POOL app_pool
+      MIN_NODES = 1 MAX_NODES = 1
+      INSTANCE_FAMILY = CPU_X64_XS;
+
+    CREATE IMAGE REPOSITORY apps.apps.images;
+    SHOW IMAGE REPOSITORIES IN SCHEMA apps.apps;
+
+    -- from a terminal:
+    --   snow spcs image-registry login
+    --   docker tag my-api:1.0 <repository_url>/my-api:1.0
+    --   docker push <repository_url>/my-api:1.0
+
+    CREATE SERVICE apps.apps.my_api
+      IN COMPUTE POOL app_pool
+      FROM SPECIFICATION $$
+    spec:
+      containers:
+      - name: api
+        image: /apps/apps/images/my-api:1.0
+        env:
+          SERVER_PORT: 8080
+      endpoints:
+      - name: api
+        port: 8080
+        public: true
+    $$
+      MIN_INSTANCES = 1
+      MAX_INSTANCES = 1;
+
+    SHOW ENDPOINTS IN SERVICE apps.apps.my_api;   -- ingress_url
+notes:
+- The docker tag/push lines are standard Docker usage; the docs page checked gives the URL format and login command
+  but not these exact lines.
+- A running compute pool bills while it has nodes; keep AUTO_SUSPEND_SECS sensible for dev pools.
+related:
+- streamlit
+- native-app
+- snowflake-cli

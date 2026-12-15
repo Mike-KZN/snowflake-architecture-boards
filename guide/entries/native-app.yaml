@@ -1,0 +1,89 @@
+id: native-app
+kind: reference
+title: 'Native Apps: package code and data for other accounts'
+use_case: serve
+features:
+- native-apps
+- application-package
+- marketplace
+tooling:
+- sql
+- cli
+level: advanced
+status: verify
+status_note: Release status not confirmed in the release notes yet; syntax checked against the reference page on
+  2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-application-package
+- https://docs.snowflake.com/en/sql-reference/sql/alter-application-package-version
+- https://docs.snowflake.com/en/sql-reference/sql/create-application
+- https://docs.snowflake.com/en/developer-guide/native-apps/tutorials/getting-started-tutorial
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: An application package holds versions of your app (setup script, code, optional Streamlit UI and containers).
+  Consumers install it as an APPLICATION in their own account, privately or through a listing.
+syntax: |
+  -- files on a stage: manifest.yml, setup_script.sql, README.md, code ...
+  CREATE APPLICATION PACKAGE [IF NOT EXISTS] <pkg> [ DISTRIBUTION = INTERNAL | EXTERNAL ];
+  ALTER APPLICATION PACKAGE <pkg> ADD VERSION <v> USING '@<stage>/<path>' [ LABEL = '...' ];
+  ALTER APPLICATION PACKAGE <pkg> ADD PATCH FOR VERSION <v> USING '@<stage>/<path>';
+
+  CREATE APPLICATION <app> FROM APPLICATION PACKAGE <pkg> USING VERSION <v> [PATCH <n>];
+  CREATE APPLICATION <app> FROM APPLICATION PACKAGE <pkg> USING '@<stage>/<path>';   -- dev mode
+options:
+- name: manifest.yml
+  values: 'manifest_version: 1, artifacts: setup_script, readme'
+  does: Tells Snowflake which files make up the app.
+- name: setup_script.sql
+  does: 'Runs at install/upgrade: creates application roles, (versioned) schemas, procedures, and grants them to
+    application roles.'
+- name: DISTRIBUTION
+  values: INTERNAL | EXTERNAL
+  does: 'INTERNAL: private listings in your organisation, no security scan. EXTERNAL: outside your org, each version
+    goes through an automated security review.'
+- name: MULTIPLE_INSTANCES
+  values: 'TRUE'
+  does: Let a consumer install up to 30 instances. Can't be undone; not for trial or paid listings.
+- name: Versions and patches
+  does: ADD VERSION / ADD PATCH register code from a stage; consumers get the version set by the release directive
+    or channel.
+- name: snow app run
+  does: 'Snowflake CLI shortcut used in the tutorial: creates the package, uploads files and installs a dev instance.'
+examples:
+- title: Minimal app files
+  sql: |
+    # manifest.yml
+    manifest_version: 1
+    artifacts:
+      setup_script: setup_script.sql
+      readme: README.md
+
+    -- setup_script.sql
+    CREATE APPLICATION ROLE IF NOT EXISTS app_public;
+    CREATE OR ALTER VERSIONED SCHEMA core;
+    GRANT USAGE ON SCHEMA core TO APPLICATION ROLE app_public;
+
+    CREATE OR REPLACE PROCEDURE core.hello()
+      RETURNS STRING
+      LANGUAGE SQL
+    AS $$ BEGIN RETURN 'Hello from the app'; END; $$;
+    GRANT USAGE ON PROCEDURE core.hello() TO APPLICATION ROLE app_public;
+- title: Package, version and install for testing
+  sql: |
+    CREATE APPLICATION PACKAGE hello_pkg;
+    -- upload the files to @hello_pkg_code.app.stage/v1/ first (PUT or snow stage copy)
+
+    ALTER APPLICATION PACKAGE hello_pkg ADD VERSION v1 USING '@hello_pkg_code.app.stage/v1';
+
+    CREATE APPLICATION hello_app FROM APPLICATION PACKAGE hello_pkg USING VERSION v1;
+    CALL hello_app.core.hello();
+notes:
+- The CREATE APPLICATION forms are paraphrased from the reference page; publishing to consumers also needs a release
+  directive or release channel and a listing (separate pages).
+- The procedure in setup_script.sql is illustrative; the tutorial's own script creates roles and schemas the same
+  way.
+related:
+- container-services
+- streamlit
+- create-share
+- snowflake-cli
