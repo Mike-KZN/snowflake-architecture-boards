@@ -1,0 +1,46 @@
+id: qualify
+kind: reference
+title: 'QUALIFY: filter on window functions'
+use_case: transform
+features:
+- window-functions
+- deduplication
+tooling:
+- sql
+level: beginner
+status: ga
+status_note: Core command, generally available. Options checked against the reference page on 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/constructs/qualify
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: QUALIFY is to window functions what HAVING is to GROUP BY. The everyday use is keeping the latest row per
+  key without a subquery.
+syntax: |
+  SELECT ...
+  FROM ...
+  [WHERE ...] [GROUP BY ...] [HAVING ...]
+  QUALIFY <predicate using a window function>
+options:
+- name: Evaluation order
+  values: FROM → WHERE → GROUP BY → HAVING → WINDOW → QUALIFY → DISTINCT → ORDER BY → LIMIT
+  does: QUALIFY runs after window functions are calculated, so it can filter on them.
+- name: Aliases
+  does: You can refer to a window-function alias from the SELECT list, e.g. QUALIFY rn = 1.
+examples:
+- title: Latest version of each customer
+  sql: |
+    SELECT *
+    FROM raw.customers_history
+    QUALIFY ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY updated_at DESC) = 1;
+- title: Top 3 products per region
+  sql: |
+    SELECT region, product_id, SUM(amount) AS sales,
+           RANK() OVER (PARTITION BY region ORDER BY SUM(amount) DESC) AS rnk
+    FROM analytics.sales
+    GROUP BY region, product_id
+    QUALIFY rnk <= 3;
+notes:
+- QUALIFY is Snowflake-specific (not ANSI SQL), so it won't port to every database.
+related:
+- merge

@@ -1,0 +1,50 @@
+id: clustering-keys
+kind: reference
+title: 'Clustering keys: speed up filters on very large tables'
+use_case: performance
+features:
+- clustering
+- pruning
+- automatic-clustering
+tooling:
+- sql
+level: advanced
+status: ga
+status_note: Core feature, generally available. Checked against the reference page on 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/user-guide/tables-clustering-keys
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: Tells Snowflake to keep rows with similar key values in the same micro-partitions, so filters skip more
+  data. Worth it only for multi-terabyte tables queried selectively on the key.
+syntax: |
+  CREATE TABLE <t> (...) CLUSTER BY (<expr1> [, <expr2> ...]);
+  ALTER TABLE <t> CLUSTER BY (<expr1> [, ...]);
+  ALTER TABLE <t> CLUSTER BY AUTO;
+  ALTER TABLE <t> DROP CLUSTERING KEY;
+  SELECT SYSTEM$CLUSTERING_INFORMATION('<t>' [, '(<cols>)']);
+options:
+- name: Key columns
+  values: 3–4 at most
+  does: Columns used most in WHERE/JOIN filters. Order from lowest to highest cardinality. Expressions like TO_DATE(ts)
+    are allowed.
+- name: CLUSTER BY AUTO
+  does: Let Snowflake pick the key.
+- name: SYSTEM$CLUSTERING_INFORMATION
+  does: How well clustered the table is (average depth, overlaps). Pass columns to test a key before choosing it.
+- name: Cost
+  does: Automatic clustering uses serverless credits and rewrites micro-partitions, which also grows Time Travel/Fail-safe
+    storage. Best on tables that are queried often and change rarely.
+examples:
+- title: Event table filtered by date and customer
+  sql: |
+    -- check first
+    SELECT SYSTEM$CLUSTERING_INFORMATION('analytics.events', '(TO_DATE(event_ts), customer_id)');
+
+    ALTER TABLE analytics.events CLUSTER BY (TO_DATE(event_ts), customer_id);
+notes:
+- Not available on hybrid tables. Clones start with automatic clustering suspended.
+related:
+- search-optimization
+- create-table
+- create-warehouse

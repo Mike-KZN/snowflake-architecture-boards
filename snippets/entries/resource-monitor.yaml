@@ -1,0 +1,65 @@
+id: resource-monitor
+kind: reference
+title: 'Resource monitors: credit budgets with alerts and cut-offs'
+use_case: performance
+features:
+- cost-control
+- resource-monitors
+- finops
+tooling:
+- sql
+level: beginner
+status: ga
+status_note: Core feature, generally available. Checked against the reference page on 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-resource-monitor
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: Set a credit quota for warehouses per day/week/month, get notified at thresholds, and suspend at the limit.
+  Only account administrators can create them.
+syntax: |
+  CREATE [OR REPLACE] RESOURCE MONITOR <name> WITH
+    CREDIT_QUOTA = <n>
+    [ FREQUENCY = DAILY | WEEKLY | MONTHLY | YEARLY | NEVER
+      START_TIMESTAMP = IMMEDIATELY | '<YYYY-MM-DD [HH:MI tz]>' ]
+    [ END_TIMESTAMP = '...' ]
+    [ NOTIFY_USERS = (<user>, ...) ]
+    TRIGGERS ON <pct> PERCENT DO NOTIFY | SUSPEND | SUSPEND_IMMEDIATE [ ... ];
+
+  ALTER WAREHOUSE <wh> SET RESOURCE_MONITOR = <name>;
+  ALTER ACCOUNT SET RESOURCE_MONITOR = <name>;
+options:
+- name: CREDIT_QUOTA
+  values: credits
+  does: Budget per period. Without it the monitor never reaches 100%.
+- name: FREQUENCY + START_TIMESTAMP
+  values: DAILY … NEVER / IMMEDIATELY or a date
+  does: When usage resets (always at midnight UTC). Use both or neither; neither means monthly from the 1st.
+- name: NOTIFY
+  does: Email account admins (and NOTIFY_USERS) at the threshold. Up to 5 notify triggers.
+- name: SUSPEND
+  does: Suspend assigned warehouses; running queries finish.
+- name: SUSPEND_IMMEDIATE
+  does: Suspend and cancel running queries. Thresholds over 100 are allowed.
+- name: Assignment
+  does: Does nothing until assigned to warehouses or the account. NOTIFY_USERS must be empty for an account-level
+    monitor.
+examples:
+- title: Monthly budget for the ELT warehouse
+  sql: |
+    USE ROLE ACCOUNTADMIN;
+
+    CREATE OR REPLACE RESOURCE MONITOR rm_transform WITH
+      CREDIT_QUOTA = 500
+      FREQUENCY = MONTHLY
+      START_TIMESTAMP = IMMEDIATELY
+      TRIGGERS ON 75 PERCENT DO NOTIFY
+               ON 100 PERCENT DO SUSPEND
+               ON 110 PERCENT DO SUSPEND_IMMEDIATE;
+
+    ALTER WAREHOUSE transform_wh SET RESOURCE_MONITOR = rm_transform;
+notes:
+- Resource monitors cover warehouses. They don't cap serverless features (Snowpipe, serverless tasks, automatic
+  clustering, Cortex); watch those in METERING_HISTORY or with budgets.
+related:
+- create-warehouse

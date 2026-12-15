@@ -1,0 +1,64 @@
+id: create-view
+kind: reference
+title: CREATE VIEW, SECURE VIEW and MATERIALIZED VIEW
+use_case: model
+features:
+- views
+- secure-views
+- materialized-views
+tooling:
+- sql
+level: beginner
+status: ga
+status_note: Core feature, generally available. Checked against the reference page on 2026-12-15. Materialized views
+  need Enterprise Edition.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-view
+- https://docs.snowflake.com/en/user-guide/views-secure
+- https://docs.snowflake.com/en/sql-reference/sql/create-materialized-view
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: Plain views save a query; secure views also hide the definition and block tricks that could reveal filtered
+  rows; materialized views store a single-table result that Snowflake keeps current.
+syntax: |
+  CREATE [OR REPLACE] [SECURE] [RECURSIVE] VIEW [IF NOT EXISTS] <name>
+    [ (<col> [COMMENT '...'], ...) ]
+    [ CHANGE_TRACKING = TRUE ] [ COPY GRANTS ] [ COMMENT = '...' ]
+  AS <select>;
+
+  CREATE [OR REPLACE] [SECURE] MATERIALIZED VIEW <name> (<col>, ...)
+    [ CLUSTER BY (<expr>) ]
+  AS <single-table select>;
+options:
+- name: SECURE
+  does: Hides the definition from non-owners and disables optimizations that could leak hidden rows. Can be slower;
+    use only when the view guards data, not for convenience views. Required for views you share.
+- name: RECURSIVE
+  does: View that references itself (needs a column list). Alternative to a recursive CTE.
+- name: COPY GRANTS
+  does: 'With OR REPLACE: keep existing privileges.'
+- name: CHANGE_TRACKING
+  values: 'TRUE'
+  does: Enables streams on the view by adding change metadata to its source tables.
+- name: MATERIALIZED
+  does: Enterprise Edition. No joins, no HAVING, no ORDER BY, no streams as sources. CLUSTER BY needs a column list.
+    Usually prefer a dynamic table when you need joins.
+examples:
+- title: Secure view for another team
+  sql: |
+    CREATE OR REPLACE SECURE VIEW share.v_orders_by_region
+      COMMENT = 'Region-level orders for partner reporting'
+    AS
+    SELECT region, order_date, SUM(amount) AS amount
+    FROM analytics.orders
+    GROUP BY region, order_date;
+- title: Materialized view on one big table
+  sql: |
+    CREATE OR REPLACE MATERIALIZED VIEW analytics.mv_sales_by_region (region, total_amount)
+      CLUSTER BY (region)
+    AS
+    SELECT region, SUM(amount) FROM analytics.sales GROUP BY region;
+related:
+- create-table
+- create-dynamic-table
+- create-share

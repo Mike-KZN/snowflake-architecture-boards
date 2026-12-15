@@ -1,0 +1,54 @@
+id: search-optimization
+kind: reference
+title: 'Search optimization: fast point lookups and text search'
+use_case: performance
+features:
+- search-optimization
+- point-lookups
+tooling:
+- sql
+level: advanced
+status: ga
+status_note: Generally available; needs Enterprise Edition or higher. Checked against the docs on 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/user-guide/search-optimization/enabling
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: 'A background index-like structure for selective queries: equality/IN lookups, substring and regex, SEARCH()
+  text search, geo, and keys inside VARIANT.'
+syntax: |
+  ALTER TABLE <t> ADD SEARCH OPTIMIZATION;                                  -- equality on eligible columns
+  ALTER TABLE <t> ADD SEARCH OPTIMIZATION ON EQUALITY(<c1>, <c2>);
+  ALTER TABLE <t> ADD SEARCH OPTIMIZATION ON SUBSTRING(<c>);
+  ALTER TABLE <t> ADD SEARCH OPTIMIZATION ON FULL_TEXT(<c> [, ANALYZER => '<name>']);
+  ALTER TABLE <t> ADD SEARCH OPTIMIZATION ON GEO(<geography_col>);
+  ALTER TABLE <t> DROP SEARCH OPTIMIZATION [ON ...];
+options:
+- name: EQUALITY
+  does: WHERE col = x and IN (…) lookups, including fields inside VARIANT.
+- name: SUBSTRING
+  does: LIKE '%x%' and regex searches.
+- name: FULL_TEXT
+  does: Queries using SEARCH() and SEARCH_IP().
+- name: GEO
+  does: Geospatial predicates on GEOGRAPHY columns.
+- name: Cost
+  does: Uses serverless credits to build and maintain, plus storage. Estimate before enabling on a big table.
+examples:
+- title: Customer-service lookups by id and email
+  sql: |
+    ALTER TABLE crm.customers ADD SEARCH OPTIMIZATION ON EQUALITY(customer_id, email);
+
+    SELECT * FROM crm.customers WHERE email = 'someone@example.com';
+- title: Log search
+  sql: |
+    ALTER TABLE ops.app_logs ADD SEARCH OPTIMIZATION ON FULL_TEXT(message);
+
+    SELECT * FROM ops.app_logs WHERE SEARCH(message, 'timeout');
+notes:
+- The optimizer decides whether to use it for a query.
+- The cost-estimate function is on a separate page (SYSTEM$ESTIMATE_SEARCH_OPTIMIZATION_COSTS); check that page
+  for its arguments.
+related:
+- clustering-keys
+- create-warehouse

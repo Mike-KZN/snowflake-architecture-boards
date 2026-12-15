@@ -75,8 +75,9 @@ def validate(board: dict, name: str) -> list[str]:
 
 # ---------------------------------------------------------------- snippets
 SNIP_REQUIRED = ["id", "title", "use_case", "features", "tooling", "level", "status", "docs",
-                 "checked_against_docs", "summary", "snippet"]
+                 "checked_against_docs", "summary"]
 SNIP_STATUSES = {"ga", "preview", "verify"}
+SNIP_KINDS = {"reference", "recipe"}   # reference = one command/feature with its options; recipe = one task
 
 
 def _is_date(v) -> bool:
@@ -114,6 +115,26 @@ def validate_snippet(e: dict, name: str, tax: dict) -> list[str]:
         errs.append(f"{name}: checked_against_docs must be YYYY-MM-DD")
     if e.get("tested_in_account") is not None and not _is_date(e["tested_in_account"]):
         errs.append(f"{name}: tested_in_account must be YYYY-MM-DD or null")
+    kind = e.get("kind", "recipe")
+    if kind not in SNIP_KINDS:
+        errs.append(f"{name}: kind must be one of {sorted(SNIP_KINDS)}")
+    if kind == "recipe" and not e.get("snippet"):
+        errs.append(f"{name}: a recipe needs a snippet")
+    if kind == "reference":
+        if not e.get("syntax"):
+            errs.append(f"{name}: a reference card needs syntax")
+        opts = e.get("options") or []
+        if not opts:
+            errs.append(f"{name}: a reference card needs options")
+        for i, o in enumerate(opts):
+            if not isinstance(o, dict) or not o.get("name") or not o.get("does"):
+                errs.append(f"{name}: options[{i}] needs name and does")
+    exs = e.get("examples") or []
+    if kind == "reference" and not exs:
+        errs.append(f"{name}: a reference card needs at least one example")
+    for i, x in enumerate(exs):
+        if not isinstance(x, dict) or not x.get("title") or not x.get("sql"):
+            errs.append(f"{name}: examples[{i}] needs title and sql")
     src = e.get("source")
     if src is not None:
         for k in ("url", "title", "platform"):
@@ -134,6 +155,10 @@ def load_snippets() -> tuple[dict, list, list[str]]:
             errs.append(f"{path.name}: duplicate id {e.get('id')}")
         seen.add(e.get("id"))
         entries.append(e)
+    for e in entries:
+        for r in e.get("related") or []:
+            if r not in seen:
+                errs.append(f"{e.get('id')}.yaml: related id {r} does not exist")
     return tax, entries, errs
 
 

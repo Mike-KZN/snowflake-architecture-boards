@@ -1,0 +1,113 @@
+id: create-task
+kind: reference
+title: 'CREATE TASK: schedule SQL, or run it when data arrives'
+use_case: transform
+features:
+- tasks
+- scheduling
+- serverless
+tooling:
+- sql
+level: intermediate
+status: ga
+status_note: Core command, generally available. Options checked against the reference page on 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-task
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: A task runs one SQL statement or procedure call on a schedule, after other tasks (a DAG), or when a stream
+  has data. Tasks are created suspended.
+syntax: |
+  CREATE [OR REPLACE] TASK <name>
+    [ WAREHOUSE = <wh> | USER_TASK_MANAGED_INITIAL_WAREHOUSE_SIZE = 'XSMALL' ]
+    [ SCHEDULE = '<n> MINUTES' | 'USING CRON <min> <hour> <dom> <mon> <dow> <tz>' ]
+    [ AFTER <task> [, ...] ]
+    [ WHEN <boolean_expr> ]
+    [ SUSPEND_TASK_AFTER_NUM_FAILURES = n ] [ USER_TASK_TIMEOUT_MS = n ]
+    [ TASK_AUTO_RETRY_ATTEMPTS = n ] [ OVERLAP_POLICY = ... ]
+    [ ERROR_INTEGRATION = <int> ]
+  AS <sql>
+options:
+- name: WAREHOUSE
+  values: warehouse name
+  does: Run on your warehouse. Leave it out for serverless tasks (Snowflake sizes compute).
+- name: USER_TASK_MANAGED_INITIAL_WAREHOUSE_SIZE
+  values: '''XSMALL'' …'
+  default: MEDIUM
+  does: 'Serverless only: starting size. Can''t be combined with WAREHOUSE.'
+- name: SCHEDULE
+  values: '''5 MINUTES'' | ''USING CRON 0 6 * * * Africa/Johannesburg'''
+  does: Interval or cron. Child tasks (AFTER) can't have one.
+- name: AFTER
+  values: task list
+  does: Run after these tasks succeed, building a DAG under a root task.
+- name: WHEN
+  values: boolean
+  does: Skip the run when false, e.g. SYSTEM$STREAM_HAS_DATA('s').
+- name: SUSPEND_TASK_AFTER_NUM_FAILURES
+  values: integer
+  default: '10'
+  does: Auto-suspend after this many failures in a row; 0 disables.
+- name: USER_TASK_TIMEOUT_MS
+  values: ms
+  default: 3600000 (1 h)
+  does: Kill a run that takes longer.
+- name: TASK_AUTO_RETRY_ATTEMPTS
+  values: 0–30
+  default: '0'
+  does: 'Root task only: retry a failed graph.'
+- name: OVERLAP_POLICY
+  values: NO_OVERLAP | ALLOW_CHILD_OVERLAP | ALLOW_ALL_OVERLAP
+  default: NO_OVERLAP
+  does: 'Root task only: may a new run start while the last is running? Replaces ALLOW_OVERLAPPING_EXECUTION.'
+- name: TARGET_COMPLETION_INTERVAL
+  values: '''30 MINUTES'' …'
+  does: 'Serverless: how quickly a run should finish; required for serverless triggered tasks.'
+- name: FINALIZE
+  values: root task
+  does: A clean-up task that runs after the whole graph, success or failure.
+examples:
+- title: Nightly at 02:00 Johannesburg time, serverless
+  sql: |
+    CREATE OR REPLACE TASK ops.nightly_rollup
+      SCHEDULE = 'USING CRON 0 2 * * * Africa/Johannesburg'
+      USER_TASK_MANAGED_INITIAL_WAREHOUSE_SIZE = 'XSMALL'
+    AS
+      CALL ops.rebuild_rollups();
+
+    ALTER TASK ops.nightly_rollup RESUME;   -- tasks start suspended
+- title: Only when the stream has new rows
+  sql: |
+    CREATE OR REPLACE TASK ops.apply_customer_changes
+      WAREHOUSE = transform_wh
+      SCHEDULE = '5 MINUTES'
+      WHEN SYSTEM$STREAM_HAS_DATA('raw.customers_changes')
+    AS
+      MERGE INTO core.customers t
+      USING (
+        -- an UPDATE shows up as a DELETE + INSERT pair; drop the DELETE half
+        SELECT * FROM raw.customers_changes
+        WHERE NOT (METADATA$ACTION = 'DELETE' AND METADATA$ISUPDATE)
+      ) s
+      ON t.customer_id = s.customer_id
+      WHEN MATCHED AND s.METADATA$ACTION = 'DELETE' THEN DELETE
+      WHEN MATCHED THEN UPDATE SET t.email = s.email
+      WHEN NOT MATCHED AND s.METADATA$ACTION = 'INSERT' THEN
+        INSERT (customer_id, email) VALUES (s.customer_id, s.email);
+
+    ALTER TASK ops.apply_customer_changes RESUME;
+- title: A child task and a manual run
+  sql: |
+    CREATE OR REPLACE TASK ops.refresh_marts
+      WAREHOUSE = transform_wh
+      AFTER ops.apply_customer_changes
+    AS CALL ops.refresh_marts();
+
+    EXECUTE TASK ops.nightly_rollup;   -- run once now
+notes:
+- 'A graph only runs tasks that are resumed: resume each child task as well as the root.'
+- CREATE OR REPLACE suspends the task and clears its run history.
+related:
+- create-stream
+- merge
+- create-dynamic-table

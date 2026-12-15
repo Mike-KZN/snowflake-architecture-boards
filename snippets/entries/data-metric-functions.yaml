@@ -1,0 +1,63 @@
+id: data-metric-functions
+kind: reference
+title: 'Data metric functions: scheduled data-quality checks'
+use_case: govern
+features:
+- data-quality
+- dmf
+- expectations
+tooling:
+- sql
+level: intermediate
+status: ga
+status_note: Generally available; needs Enterprise Edition or higher. Checked against the docs on 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/user-guide/data-quality-working
+- https://docs.snowflake.com/en/sql-reference/local/data_quality_monitoring_results
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: Attach built-in or custom metrics (null count, duplicates, row count …) to a table, set a schedule, and
+  read results from one view. Expectations turn a metric into pass/fail.
+syntax: |
+  ALTER TABLE <t> SET DATA_METRIC_SCHEDULE = '<n> MINUTE' | 'USING CRON ...' | 'TRIGGER_ON_CHANGES';
+  ALTER TABLE <t> ADD DATA METRIC FUNCTION SNOWFLAKE.CORE.<DMF> ON (<col>)
+    [ EXPECTATION <name> (VALUE <op> <n>) ];
+  ALTER TABLE <t> DROP DATA METRIC FUNCTION <dmf> ON (<col>);
+  ALTER TABLE <t> MODIFY DATA METRIC FUNCTION <dmf> ON (<col>) SUSPEND | RESUME;
+options:
+- name: DATA_METRIC_SCHEDULE
+  values: '''5 MINUTE'' | ''USING CRON 0 8 * * * UTC'' | ''TRIGGER_ON_CHANGES'' | '''''
+  default: 1 hour
+  does: One schedule per table, shared by all its DMFs. Empty string suspends them all. TRIGGER_ON_CHANGES only
+    on some table types.
+- name: System DMFs
+  values: NULL_COUNT, BLANK_COUNT, DUPLICATE_COUNT, ROW_COUNT, ACCEPTED_VALUES, …
+  does: Live in SNOWFLAKE.CORE. ROW_COUNT takes ON ().
+- name: EXPECTATION
+  values: VALUE = 0, VALUE < 10, …
+  does: Pass/fail rule. Left side must be VALUE; no subqueries or string casts.
+- name: Results
+  values: SNOWFLAKE.LOCAL.DATA_QUALITY_MONITORING_RESULTS
+  does: One row per measurement. Needs the DATA_QUALITY_MONITORING_VIEWER or _ADMIN application role.
+examples:
+- title: Check emails hourly for nulls and duplicates
+  sql: |
+    ALTER TABLE crm.customers SET DATA_METRIC_SCHEDULE = '60 MINUTE';
+
+    ALTER TABLE crm.customers ADD DATA METRIC FUNCTION SNOWFLAKE.CORE.NULL_COUNT ON (email)
+      EXPECTATION no_null_email (VALUE = 0);
+    ALTER TABLE crm.customers ADD DATA METRIC FUNCTION SNOWFLAKE.CORE.DUPLICATE_COUNT ON (customer_id)
+      EXPECTATION unique_ids (VALUE = 0);
+    ALTER TABLE crm.customers ADD DATA METRIC FUNCTION SNOWFLAKE.CORE.ROW_COUNT ON ();
+- title: Read the results
+  sql: |
+    SELECT measurement_time, table_name, metric_name, argument_names, value
+    FROM SNOWFLAKE.LOCAL.DATA_QUALITY_MONITORING_RESULTS
+    WHERE table_name = 'CUSTOMERS'
+    ORDER BY measurement_time DESC;
+- title: Try a metric once, by hand
+  sql: |
+    SELECT SNOWFLAKE.CORE.NULL_COUNT(SELECT email FROM crm.customers);
+related:
+- tags
+- create-table

@@ -1,0 +1,85 @@
+id: git-repository
+kind: reference
+title: 'Git integration: connect a repo and run SQL from it'
+use_case: devops
+features:
+- git
+- ci-cd
+- deployment
+tooling:
+- sql
+level: intermediate
+status: verify
+status_note: Release status not confirmed in the release notes yet; syntax checked against the reference page on
+  2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-secret
+- https://docs.snowflake.com/en/sql-reference/sql/create-api-integration
+- https://docs.snowflake.com/en/sql-reference/sql/create-git-repository
+- https://docs.snowflake.com/en/sql-reference/sql/alter-git-repository
+- https://docs.snowflake.com/en/sql-reference/sql/execute-immediate-from
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: Clone a GitHub/GitLab/Azure DevOps repo into Snowflake as a read-only stage, fetch updates, and run versioned
+  SQL files from a branch or tag.
+syntax: |
+  CREATE [OR REPLACE] API INTEGRATION <int>
+    API_PROVIDER = git_https_api
+    API_ALLOWED_PREFIXES = ('https://github.com/<org>/')
+    [ ALLOWED_AUTHENTICATION_SECRETS = (<secret>) | all | none ]
+    ENABLED = TRUE;
+
+  CREATE [OR REPLACE] GIT REPOSITORY <repo>
+    API_INTEGRATION = <int>
+    ORIGIN = 'https://github.com/<org>/<repo>.git'
+    [ GIT_CREDENTIALS = <secret> ];
+
+  ALTER GIT REPOSITORY <repo> FETCH;
+  LS @<repo>/branches/<branch>/ | @<repo>/tags/<tag>/ | @<repo>/commits/<hash>/;
+  EXECUTE IMMEDIATE FROM @<repo>/branches/main/<path>.sql [USING (key => value)] [DRY_RUN = TRUE];
+options:
+- name: API_ALLOWED_PREFIXES
+  does: Which remote URLs the integration may reach.
+- name: ALLOWED_AUTHENTICATION_SECRETS
+  does: Secrets the repo may use. Not needed for public repos.
+- name: GIT_CREDENTIALS
+  does: A secret holding the username and a personal access token, for private repos.
+- name: FETCH
+  does: Pull the latest commits from the remote. Snowflake doesn't fetch automatically.
+- name: USING
+  does: Pass variables; the file is rendered as a Jinja2 template first. Names are case sensitive.
+- name: DRY_RUN
+  values: TRUE | FALSE
+  default: 'FALSE'
+  does: Show the rendered SQL without running it.
+examples:
+- title: Connect a private GitHub repo
+  sql: |
+    CREATE OR REPLACE SECRET devops.gh_pat
+      TYPE = PASSWORD
+      USERNAME = 'ci-bot'
+      PASSWORD = '<personal access token>';
+
+    CREATE OR REPLACE API INTEGRATION gh_api
+      API_PROVIDER = git_https_api
+      API_ALLOWED_PREFIXES = ('https://github.com/acme-data/')
+      ALLOWED_AUTHENTICATION_SECRETS = (devops.gh_pat)
+      ENABLED = TRUE;
+
+    CREATE OR REPLACE GIT REPOSITORY devops.platform_repo
+      API_INTEGRATION = gh_api
+      GIT_CREDENTIALS = devops.gh_pat
+      ORIGIN = 'https://github.com/acme-data/snowflake-platform.git';
+- title: Deploy a release tag to dev
+  sql: |
+    ALTER GIT REPOSITORY devops.platform_repo FETCH;
+    LS @devops.platform_repo/tags/v1.4.0/;
+
+    EXECUTE IMMEDIATE FROM @devops.platform_repo/tags/v1.4.0/deploy/setup.sql
+      USING (env => 'dev', retention_days => 1);
+notes:
+- Repositories over 2 GB aren't supported.
+- Keep the token out of scripts in source control; create the secret once by hand or from your CI secret store.
+related:
+- clone
+- grant-privileges

@@ -1,0 +1,54 @@
+id: time-travel
+kind: reference
+title: 'Time Travel: query, restore and undrop past data'
+use_case: model
+features:
+- time-travel
+- recovery
+- undrop
+tooling:
+- sql
+level: beginner
+status: ga
+status_note: Core feature, generally available. Checked against the reference page on 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/user-guide/data-time-travel
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: Read a table as it was minutes or days ago, recover dropped objects, or clone a past state, within the
+  retention period.
+syntax: |
+  SELECT ... FROM <table> AT (TIMESTAMP => <ts> | OFFSET => -<seconds> | STATEMENT => '<query_id>');
+  SELECT ... FROM <table> BEFORE (STATEMENT => '<query_id>');
+  UNDROP TABLE | SCHEMA | DATABASE <name>;
+  ALTER TABLE <name> SET DATA_RETENTION_TIME_IN_DAYS = n;
+options:
+- name: AT
+  does: State including changes made at that point.
+- name: BEFORE
+  does: State just before that point, e.g. before a bad UPDATE (use its query ID).
+- name: DATA_RETENTION_TIME_IN_DAYS
+  values: 'Standard: 0–1. Enterprise+: 0–90 (permanent tables). Transient/temporary: 0–1'
+  default: '1'
+  does: How far back you can go. 0 turns Time Travel off for that object.
+- name: Fail-safe
+  does: After Time Travel ends, permanent-table data spends 7 more days in Fail-safe, recoverable only by Snowflake
+    support. Transient and temporary tables have none.
+examples:
+- title: See the table 5 minutes ago
+  sql: |
+    SELECT * FROM core.customers AT (OFFSET => -60*5);
+- title: Undo a bad UPDATE
+  sql: |
+    -- find the query ID in Query History, then put the old rows back
+    CREATE OR REPLACE TABLE core.customers AS
+    SELECT * FROM core.customers BEFORE (STATEMENT => '01b2c3d4-0000-1111-0000-0000abcdef12');
+- title: Bring back a dropped table
+  sql: |
+    UNDROP TABLE core.customers;   -- fails if a table with that name exists; rename it first
+notes:
+- The restore-by-CTAS example replaces the table and its grants; add COPY GRANTS, or restore into a clone and swap
+  with ALTER TABLE … SWAP WITH if you need zero downtime.
+related:
+- clone
+- create-table

@@ -1,0 +1,105 @@
+id: create-file-format
+kind: reference
+title: 'CREATE FILE FORMAT: how to read CSV, JSON and Parquet'
+use_case: ingest
+features:
+- file-formats
+- csv
+- json
+- parquet
+tooling:
+- sql
+level: beginner
+status: ga
+status_note: Core command, generally available. Options checked against the reference page on 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-file-format
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: A named, reusable description of a file type. Define it once and reference it from stages, COPY INTO and
+  INFER_SCHEMA instead of repeating options.
+syntax: |
+  CREATE [OR REPLACE] [TEMPORARY] FILE FORMAT [IF NOT EXISTS] <name>
+    TYPE = CSV | JSON | PARQUET | AVRO | ORC | XML
+    [ <format options> ]
+options:
+- name: TYPE
+  values: CSV | JSON | PARQUET | AVRO | ORC | XML
+  default: CSV
+  does: AVRO, ORC and XML can be loaded but not unloaded.
+- name: FIELD_DELIMITER
+  values: character
+  default: ''','''
+  does: CSV column separator, e.g. '|' or '\t'.
+- name: SKIP_HEADER
+  values: integer
+  default: '0'
+  does: 'CSV: lines to skip at the top of each file.'
+- name: PARSE_HEADER
+  values: TRUE | FALSE
+  default: 'FALSE'
+  does: 'CSV: use the first row as column names (for INFER_SCHEMA / MATCH_BY_COLUMN_NAME). Don''t combine with SKIP_HEADER.'
+- name: FIELD_OPTIONALLY_ENCLOSED_BY
+  values: NONE | '"' | ''''
+  default: NONE
+  does: 'CSV: quote character, so delimiters inside quotes aren''t treated as separators.'
+- name: NULL_IF
+  values: list of strings
+  default: ('\N')
+  does: Strings to load as SQL NULL, e.g. ('', 'NULL', 'n/a').
+- name: EMPTY_FIELD_AS_NULL
+  values: TRUE | FALSE
+  default: 'TRUE'
+  does: 'CSV: an empty field becomes NULL.'
+- name: ERROR_ON_COLUMN_COUNT_MISMATCH
+  values: TRUE | FALSE
+  default: 'TRUE'
+  does: 'CSV: fail a row whose column count differs from the table.'
+- name: TRIM_SPACE
+  values: TRUE | FALSE
+  default: 'FALSE'
+  does: 'CSV: strip spaces around values.'
+- name: DATE_FORMAT / TIMESTAMP_FORMAT
+  values: '''AUTO'' or a format string'
+  default: AUTO
+  does: How date and timestamp strings are parsed, e.g. 'DD/MM/YYYY'.
+- name: COMPRESSION
+  values: AUTO | GZIP | ZSTD | NONE | …
+  default: AUTO
+  does: Usually leave on AUTO; Snowflake detects it.
+- name: ENCODING
+  values: '''UTF8'', ''ISO-8859-1'', …'
+  default: UTF8
+  does: CSV character set.
+- name: STRIP_OUTER_ARRAY
+  values: TRUE | FALSE
+  default: 'FALSE'
+  does: 'JSON: load each element of a top-level [ … ] array as its own row.'
+- name: BINARY_AS_TEXT
+  values: TRUE | FALSE
+  default: 'TRUE'
+  does: 'Parquet: read binary columns as text. Snowflake recommends FALSE to avoid conversion issues.'
+examples:
+- title: Typical CSV export from another system
+  sql: |
+    CREATE OR REPLACE FILE FORMAT raw.csv_std
+      TYPE = CSV
+      SKIP_HEADER = 1
+      FIELD_OPTIONALLY_ENCLOSED_BY = '"'
+      NULL_IF = ('', 'NULL')
+      TRIM_SPACE = TRUE
+      DATE_FORMAT = 'YYYY-MM-DD';
+- title: JSON file that is one big array
+  sql: |
+    CREATE OR REPLACE FILE FORMAT raw.json_array
+      TYPE = JSON
+      STRIP_OUTER_ARRAY = TRUE;
+- title: Parquet
+  sql: |
+    CREATE OR REPLACE FILE FORMAT raw.parquet_std
+      TYPE = PARQUET
+      BINARY_AS_TEXT = FALSE;
+related:
+- create-stage
+- copy-into-table
+- infer-schema

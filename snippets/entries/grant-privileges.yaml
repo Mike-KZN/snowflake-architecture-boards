@@ -1,0 +1,67 @@
+id: grant-privileges
+kind: reference
+title: 'Roles and GRANT: give a team read access the right way'
+use_case: govern
+features:
+- rbac
+- grants
+- future-grants
+- database-roles
+tooling:
+- sql
+level: beginner
+status: ga
+status_note: Core feature, generally available. Checked against the reference page on 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/grant-privilege
+- https://docs.snowflake.com/en/sql-reference/sql/grant-role
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: Grant privileges to roles, never to users, then grant roles to users. Future grants make new tables readable
+  without re-running grants.
+syntax: |
+  CREATE ROLE <role>;
+  GRANT <privileges> ON <object_type> <name>        TO ROLE <role> [WITH GRANT OPTION];
+  GRANT <privileges> ON ALL <types> IN SCHEMA <s>     TO ROLE <role>;   -- existing objects
+  GRANT <privileges> ON FUTURE <types> IN SCHEMA <s>  TO ROLE <role>;   -- objects created later
+  GRANT ROLE <role> TO ROLE <parent_role> | TO USER <user>;
+  GRANT <privileges> ON ... TO DATABASE ROLE <db>.<db_role>;
+options:
+- name: ON ALL … IN SCHEMA / DATABASE
+  does: Grants on objects that exist now. Doesn't cover objects created later.
+- name: ON FUTURE … IN SCHEMA / DATABASE
+  does: Grants on objects created later. Schema-level future grants override database-level ones for the same object
+    type.
+- name: WITH GRANT OPTION
+  does: The recipient can pass the privilege on. Not for IMPORTED PRIVILEGES.
+- name: Read access bundle
+  values: USAGE on database + schema, SELECT on tables/views, USAGE on a warehouse
+  does: What a reader role usually needs.
+- name: DATABASE ROLE
+  does: A role that lives inside a database. Useful for packaging access with the database, e.g. in shares.
+- name: GRANT ROLE … TO ROLE
+  does: Builds a hierarchy; the parent inherits the child's privileges. Grant custom roles up to SYSADMIN so admins
+    can manage the objects.
+examples:
+- title: Read-only role for an analytics schema
+  sql: |
+    CREATE ROLE IF NOT EXISTS analyst_ro;
+
+    GRANT USAGE  ON DATABASE analytics                 TO ROLE analyst_ro;
+    GRANT USAGE  ON SCHEMA   analytics.marts           TO ROLE analyst_ro;
+    GRANT SELECT ON ALL TABLES    IN SCHEMA analytics.marts TO ROLE analyst_ro;
+    GRANT SELECT ON ALL VIEWS     IN SCHEMA analytics.marts TO ROLE analyst_ro;
+    GRANT SELECT ON FUTURE TABLES IN SCHEMA analytics.marts TO ROLE analyst_ro;
+    GRANT SELECT ON FUTURE VIEWS  IN SCHEMA analytics.marts TO ROLE analyst_ro;
+    GRANT USAGE  ON WAREHOUSE bi_wh TO ROLE analyst_ro;
+
+    GRANT ROLE analyst_ro TO ROLE sysadmin;   -- keep the hierarchy tidy
+    GRANT ROLE analyst_ro TO USER jdoe;
+- title: Check what a role can do
+  sql: |
+    SHOW GRANTS TO ROLE analyst_ro;
+    SHOW FUTURE GRANTS IN SCHEMA analytics.marts;
+related:
+- temporary-role-grant
+- masking-policy
+- row-access-policy

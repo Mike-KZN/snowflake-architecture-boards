@@ -1,0 +1,75 @@
+id: copy-into-location
+kind: reference
+title: 'COPY INTO <location>: unload query results to files'
+use_case: serve
+features:
+- unload
+- copy-into
+- export
+tooling:
+- sql
+level: beginner
+status: ga
+status_note: Core command, generally available. Options checked against the reference page on 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/copy-into-location
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: Writes a table or query result to files on a stage or bucket, for hand-off to systems that want files.
+syntax: |
+  COPY INTO @<stage>/<path>/<prefix>
+    FROM <table> | ( <query> )
+    [ PARTITION BY <string_expr> ]
+    [ FILE_FORMAT = (TYPE = CSV | JSON | PARQUET ...) ]
+    [ HEADER = TRUE ] [ SINGLE = TRUE ] [ MAX_FILE_SIZE = <bytes> ]
+    [ OVERWRITE = TRUE ] [ INCLUDE_QUERY_ID = TRUE ] [ DETAILED_OUTPUT = TRUE ]
+options:
+- name: PARTITION BY
+  values: expression returning a string
+  does: One folder per value, e.g. by date. Forces INCLUDE_QUERY_ID = TRUE; can't use SINGLE or OVERWRITE.
+- name: FILE_FORMAT
+  values: CSV | JSON | PARQUET
+  does: JSON unload needs a single VARIANT/OBJECT column.
+- name: HEADER
+  values: TRUE | FALSE
+  default: 'FALSE'
+  does: Write column names as the first line of every file.
+- name: SINGLE
+  values: TRUE | FALSE
+  default: 'FALSE'
+  does: One file instead of many parallel parts. Give a file name and extension in the path.
+- name: MAX_FILE_SIZE
+  values: bytes, up to 5 GB
+  default: 16 MB
+  does: Target size per file (can run slightly over).
+- name: OVERWRITE
+  values: TRUE | FALSE
+  default: 'FALSE'
+  does: Replace files with the same names. Doesn't delete other files.
+- name: INCLUDE_QUERY_ID
+  values: TRUE | FALSE
+  default: 'FALSE'
+  does: Put the query ID in file names so reruns never overwrite.
+- name: DETAILED_OUTPUT
+  values: TRUE | FALSE
+  default: 'FALSE'
+  does: Return one row per file written (path, size, rows).
+examples:
+- title: One CSV with a header
+  sql: |
+    COPY INTO @exports.outbox/daily/orders_2026-12-14.csv.gz
+      FROM (SELECT * FROM analytics.orders WHERE order_date = '2026-12-14')
+      FILE_FORMAT = (TYPE = CSV COMPRESSION = GZIP)
+      HEADER = TRUE
+      SINGLE = TRUE
+      OVERWRITE = TRUE;
+- title: Parquet partitioned by day
+  sql: |
+    COPY INTO @exports.s3_lake/orders/
+      FROM (SELECT * FROM analytics.orders)
+      PARTITION BY ('dt=' || TO_VARCHAR(order_date, 'YYYY-MM-DD'))
+      FILE_FORMAT = (TYPE = PARQUET)
+      HEADER = TRUE;
+related:
+- copy-into-table
+- create-stage

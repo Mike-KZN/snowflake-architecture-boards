@@ -1,0 +1,97 @@
+id: copy-into-table
+kind: reference
+title: 'COPY INTO <table>: bulk-load staged files'
+use_case: ingest
+features:
+- copy-into
+- bulk-load
+tooling:
+- sql
+level: beginner
+status: ga
+status_note: Core command, generally available. Options checked against the reference page on 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/copy-into-table
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: Loads files from a stage into a table. Snowflake remembers which files it has loaded, so re-running the
+  same COPY only picks up new files.
+syntax: |
+  COPY INTO <table> [ (<col>, ...) ]
+    FROM @<stage>[/<path>]              -- or FROM (SELECT $1, $2, ... FROM @<stage>)
+    [ FILES = ('<file>', ...) | PATTERN = '<regex>' ]
+    [ FILE_FORMAT = (FORMAT_NAME = '<fmt>' | TYPE = ...) ]
+    [ ON_ERROR = ... ] [ MATCH_BY_COLUMN_NAME = ... ] [ PURGE = TRUE ] [ FORCE = TRUE ]
+    [ VALIDATION_MODE = RETURN_ERRORS | RETURN_ALL_ERRORS | RETURN_<n>_ROWS ]
+options:
+- name: FILES / PATTERN
+  values: list (max 1000) / regex
+  does: Load only named files, or files whose path matches a regex, e.g. PATTERN = '.*2026-12.*[.]csv'.
+- name: ON_ERROR
+  values: CONTINUE | SKIP_FILE | SKIP_FILE_<n> | 'SKIP_FILE_<n>%' | ABORT_STATEMENT
+  default: ABORT_STATEMENT
+  does: 'What a bad row does: skip the row, skip the file (optionally after n rows or n%), or stop everything.'
+- name: MATCH_BY_COLUMN_NAME
+  values: CASE_SENSITIVE | CASE_INSENSITIVE | NONE
+  default: NONE
+  does: Map file columns to table columns by name instead of position (Parquet, JSON, CSV with PARSE_HEADER). Not
+    allowed with a SELECT transform.
+- name: INCLUDE_METADATA
+  values: (col = METADATA$FILENAME, …)
+  does: With MATCH_BY_COLUMN_NAME, also fill columns from file metadata. The target columns must already exist.
+- name: PURGE
+  values: TRUE | FALSE
+  default: 'FALSE'
+  does: Delete files from the stage after a successful load.
+- name: FORCE
+  values: TRUE | FALSE
+  does: Reload files even if they were loaded before. Creates duplicates if you're not careful.
+- name: LOAD_UNCERTAIN_FILES
+  values: TRUE | FALSE
+  default: 'FALSE'
+  does: Also load files whose load status is unknown because their history is older than 64 days.
+- name: SIZE_LIMIT
+  values: bytes
+  default: no limit
+  does: Stop after roughly this much data in one statement.
+- name: TRUNCATECOLUMNS / ENFORCE_LENGTH
+  values: TRUE | FALSE
+  default: FALSE / TRUE
+  does: Cut strings that are too long instead of failing the row (the two are opposites).
+- name: RETURN_FAILED_ONLY
+  values: TRUE | FALSE
+  default: 'FALSE'
+  does: Only list failed files in the result.
+- name: VALIDATION_MODE
+  values: RETURN_ERRORS | RETURN_ALL_ERRORS | RETURN_<n>_ROWS
+  does: 'Dry run: report problems without loading. Not with a SELECT transform or Iceberg tables.'
+examples:
+- title: Load new CSV files, skipping bad rows
+  sql: |
+    COPY INTO raw.orders
+      FROM @raw.landing/orders/
+      FILE_FORMAT = (FORMAT_NAME = 'raw.csv_std')
+      ON_ERROR = CONTINUE;
+- title: Parquet by column name, recording the source file
+  sql: |
+    COPY INTO raw.customers
+      FROM @raw.s3_orders/customers/
+      FILE_FORMAT = (TYPE = PARQUET)
+      MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE
+      INCLUDE_METADATA = (source_file = METADATA$FILENAME);
+- title: Reshape while loading
+  sql: |
+    COPY INTO raw.orders (order_id, amount, loaded_from)
+      FROM (SELECT $1, $3::NUMBER(12,2), METADATA$FILENAME
+            FROM @raw.landing/orders/)
+      FILE_FORMAT = (FORMAT_NAME = 'raw.csv_std');
+notes:
+- Load history is kept 64 days; after that a file's status can be 'uncertain'.
+- For continuous arrival, wrap the same COPY in a pipe instead of scheduling it.
+related:
+- copy-into-validate-then-load
+- create-stage
+- create-file-format
+- create-pipe
+- infer-schema
+- copy-into-location
