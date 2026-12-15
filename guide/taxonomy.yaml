@@ -1,4 +1,4 @@
-# Navigation for the Snippets page. use_case is the primary menu; the others are filters.
+# Navigation for the Field Guide page. use_case is the primary menu; the others are filters.
 # Use-case order follows the reference-architecture boards: land the data, shape it, govern it, use it.
 use_cases:
   - { id: ingest,      order: 1, name: "Ingest",             blurb: "Getting data in: COPY INTO, Snowpipe, Snowpipe Streaming, stages, Iceberg, Openflow." }

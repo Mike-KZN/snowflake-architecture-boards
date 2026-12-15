@@ -1,4 +1,4 @@
-# Snippet schema
+# Field Guide schema
 
 Two kinds of entry share one schema:
 
@@ -6,9 +6,9 @@ Two kinds of entry share one schema:
   options people actually use (one line each, with defaults), and two or three short examples.
 - **Recipes** solve one task, usually by combining commands.
 
-One file per snippet: `snippets/entries/<id>.yaml`. `python tools/build.py` validates every file and fails
+One file per entry: `guide/entries/<id>.yaml`. `python tools/build.py` validates every file and fails
 the build on any error, so a broken entry never reaches the site. Navigation (use cases, tooling, levels,
-source platforms) lives in `snippets/taxonomy.yaml`; add a value there before using it in an entry.
+source platforms) lives in `guide/taxonomy.yaml`; add a value there before using it in an entry.
 
 | Field | Required | Rule |
 |---|---|---|
@@ -21,7 +21,7 @@ source platforms) lives in `snippets/taxonomy.yaml`; add a value there before us
 | `status` | yes | `ga`, `preview`, or `verify` (not yet checked) |
 | `status_note` | if ga/preview | Where and when the status was confirmed, e.g. "GA 4 Nov 2025 (release notes)" |
 | `docs` | yes | List; at least one `https://docs.snowflake.com/` link |
-| `checked_against_docs` | yes | YYYY-MM-DD you compared the snippet with the docs |
+| `checked_against_docs` | yes | YYYY-MM-DD you compared the entry with the docs |
 | `tested_in_account` | no | YYYY-MM-DD it was run in a Snowflake account; `null` shows "Not yet run" |
 | `source` | no | `url`, `title`, `platform` required; `author`, `date` optional. Use when a post inspired the entry |
 | `kind` | no | `reference` (one command or feature with its everyday options) or `recipe` (one task). Default `recipe` |
@@ -29,7 +29,7 @@ source platforms) lives in `snippets/taxonomy.yaml`; add a value there before us
 | `syntax` | reference | Trimmed syntax: only the clauses people actually use |
 | `options` | reference | List of `{name, values, default, does}`; `name` and `does` required. One line each |
 | `examples` | reference | List of `{title, sql}`; at least one. Short, realistic, runnable |
-| `snippet` | recipe | Your own minimal example |
+| `snippet` | recipe | Your own minimal example (the field keeps this name for recipes) |
 | `notes` | no | List of gotchas |
 | `related` | no | List of other entry ids; the build fails if one doesn't exist |
 

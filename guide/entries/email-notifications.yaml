@@ -1,0 +1,61 @@
+id: email-notifications
+kind: reference
+title: 'Email notifications: integration + SYSTEM$SEND_EMAIL'
+use_case: devops
+features:
+- notifications
+- email
+tooling:
+- sql
+level: beginner
+status: ga
+status_note: Core feature, generally available. Checked against the reference page on 2026-12-15.
+docs:
+- https://docs.snowflake.com/en/sql-reference/sql/create-notification-integration-email
+- https://docs.snowflake.com/en/sql-reference/stored-procedures/system_send_email
+checked_against_docs: '2026-12-15'
+tested_in_account: null
+summary: Create an email notification integration once, then send messages from SQL, tasks, alerts or procedures
+  with SYSTEM$SEND_EMAIL.
+syntax: |
+  CREATE [OR REPLACE] NOTIFICATION INTEGRATION <name>
+    TYPE = EMAIL
+    ENABLED = TRUE
+    [ ALLOWED_RECIPIENTS = ('a@x.com', ...) ]
+    [ DEFAULT_RECIPIENTS = (...) ] [ DEFAULT_SUBJECT = '...' ];
+
+  CALL SYSTEM$SEND_EMAIL('<integration>', '<a@x.com, b@x.com>', '<subject>', '<body>' [, 'text/html']);
+options:
+- name: ALLOWED_RECIPIENTS
+  values: up to 50 addresses
+  does: Restrict who can be emailed. If any recipient in a call isn't on the list, nothing is sent. Omit to allow
+    any verified address in the account.
+- name: Verified users only
+  does: Every address must belong to a user in this account who has verified their email.
+- name: Recipients argument
+  does: One string with comma-separated addresses.
+- name: mime_type
+  values: '''text/plain'' | ''text/html'''
+  default: text/plain
+  does: HTML bodies aren't validated.
+- name: Sender
+  does: Mail arrives from no-reply@snowflake.net.
+examples:
+- title: Set up once, send from anywhere
+  sql: |
+    CREATE OR REPLACE NOTIFICATION INTEGRATION ops_email
+      TYPE = EMAIL
+      ENABLED = TRUE
+      ALLOWED_RECIPIENTS = ('data-team@example.com', 'oncall@example.com');
+
+    GRANT USAGE ON INTEGRATION ops_email TO ROLE ops_role;
+
+    CALL SYSTEM$SEND_EMAIL('ops_email', 'data-team@example.com',
+                           'Nightly load finished',
+                           'All tasks in the nightly graph succeeded.');
+notes:
+- The GRANT USAGE ON INTEGRATION line is the usual way to let another role send; check the notification-integration
+  privileges if it's refused.
+related:
+- alerts
+- create-task

@@ -1,8 +1,8 @@
-"""Pull new posts from the feeds in snippets/sources.yaml and write a review list to inbox/.
+"""Pull new posts from the feeds in guide/sources.yaml and write a review list to inbox/.
 
 Nothing is published: the output is a Markdown checklist with a suggested use case and a YAML stub per
 post. A person reads the post, writes their own example, checks it against docs.snowflake.com, and moves
-the finished YAML into snippets/entries/.
+the finished YAML into guide/entries/.
 
 Usage:  python tools/fetch_candidates.py [--days 14]
 Needs:  PyYAML. Network access to the feed hosts.
@@ -18,7 +18,7 @@ import xml.etree.ElementTree as ET
 import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SNIP = ROOT / "snippets"
+SNIP = ROOT / "guide"
 INBOX = ROOT / "inbox"
 SEEN = INBOX / "seen.txt"
 
@@ -101,10 +101,10 @@ def main() -> int:
     INBOX.mkdir(exist_ok=True)
     today = datetime.date.today().isoformat()
     out = INBOX / f"candidates-{today}.md"
-    lines = [f"# Snippet candidates, {today}", "",
+    lines = [f"# Field Guide candidates, {today}", "",
              f"{len(new)} new post(s) from the last {days} days. Tick the ones worth an entry; delete the rest.",
              "For each keeper: read the post, write your own minimal example, check it against docs.snowflake.com,",
-             "then save the YAML as snippets/entries/<id>.yaml and run python tools/build.py.", ""]
+             "then save the YAML as guide/entries/<id>.yaml and run python tools/build.py.", ""]
     if failed:
         lines += ["**Feeds that failed:**", *[f"- {x}" for x in failed], ""]
     for it in sorted(new, key=lambda x: str(x["date"]), reverse=True):
