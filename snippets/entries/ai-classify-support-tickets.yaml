@@ -1,0 +1,31 @@
+id: ai-classify-support-tickets
+title: Route support tickets with AI_CLASSIFY
+use_case: ai_ml
+features: [cortex-ai-functions, ai-classify]
+tooling: [sql]
+level: beginner
+status: ga
+status_note: "AI_CLASSIFY GA 4 Nov 2025 for text and images (release notes). Document input is preview (13 May 2026). Check region availability for your account."
+docs:
+  - https://docs.snowflake.com/en/sql-reference/functions/ai_classify
+  - https://docs.snowflake.com/en/release-notes/2025/other/2025-11-04-cortex-aisql-operators-ga
+checked_against_docs: 2026-12-15
+tested_in_account: null
+summary: >
+  Give each row a category from a fixed list, with short descriptions so the model knows what each label means.
+  The result is an object with a labels array.
+snippet: |
+  SELECT ticket_id,
+         AI_CLASSIFY(
+           ticket_text,
+           [
+             {'label': 'billing',  'description': 'invoices, charges, refunds'},
+             {'label': 'access',   'description': 'login, passwords, permissions'},
+             {'label': 'data_bug', 'description': 'wrong or missing numbers in reports'}
+           ]
+         ):labels[0]::STRING AS category
+  FROM support.tickets;
+notes:
+  - "Category labels and input text are case sensitive."
+  - "Add {'output_mode': 'multi'} as the third argument for multi-label output."
+  - "Cortex AI functions are billed per token. Try on a sample before running on a large table."

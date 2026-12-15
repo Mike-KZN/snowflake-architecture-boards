@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snowflake Snippets · by use case</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --panel:#ffffff; --ink:#1b2430; --muted:#5b6675; --line:#dde2e8;
+    --accent:#1f6feb; --accent-soft:#e6efff; --code:#f0f2f5;
+    --ga:#1a7f37; --preview:#9a6700; --verify:#6e7781; --warn:#bc4c00;
+  }
+  [data-theme="dark"]{ --bg:#0f141a; --panel:#171e26; --ink:#e6edf3; --muted:#9aa6b2; --line:#2a3440; --accent:#58a6ff; --accent-soft:#1b2a3d; --code:#0b1016; }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+  header h1{font-size:17px;margin:0 12px 0 0;font-weight:650}
+  nav a{color:var(--muted);text-decoration:none;padding:6px 10px;border-radius:8px}
+  nav a.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+  input,select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+  button{cursor:pointer}
+  .spacer{flex:1}
+  main{display:grid;grid-template-columns:240px 1fr;min-height:calc(100vh - 60px)}
+  #menu{border-right:1px solid var(--line);background:var(--panel);padding:14px 10px}
+  .uc{display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:8px;cursor:pointer;color:var(--ink)}
+  .uc:hover{background:var(--bg)} .uc.on{background:var(--accent);color:#fff}
+  .uc .n{font-variant-numeric:tabular-nums;opacity:.75}
+  .uc.empty{color:var(--muted)}
+  #content{padding:18px 22px;max-width:1100px}
+  .intro{color:var(--muted);margin:0 0 12px}
+  .filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+  .filters #q{min-width:240px;flex:1}
+  .filters label{display:inline-flex;gap:6px;align-items:center}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+  .chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:3px 10px;cursor:pointer;font-size:12px}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 10px}
+  .card{scroll-margin-top:80px}
+  .card.open{box-shadow:0 0 0 2px var(--accent)}
+  .card h2{font-size:15px;margin:0;cursor:pointer}
+  .card .sum{color:var(--muted);margin:4px 0 6px}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;font-size:11.5px}
+  .tag{border:1px solid var(--line);border-radius:6px;padding:1px 7px;color:var(--muted)}
+  .st{font-weight:600;border-color:currentColor}
+  .st-ga{color:var(--ga)} .st-preview{color:var(--preview)} .st-verify{color:var(--verify)}
+  .untested{color:var(--warn);border-color:currentColor}
+  .tested{color:var(--ga);border-color:currentColor}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;font:12.5px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;margin:10px 0 6px;position:relative}
+  .copy{float:right;font-size:12px;padding:3px 8px}
+  .detail ul{margin:6px 0 6px 18px;padding:0}
+  .detail a{color:var(--accent);word-break:break-all}
+  .meta{font-size:12px;color:var(--muted)}
+  .none{color:var(--muted);padding:30px 0}
+  footer{font-size:11.5px;color:var(--muted);margin-top:18px}
+  @media (max-width:800px){ main{grid-template-columns:1fr} #menu{border-right:0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:4px} }
+</style>
+</head>
+<body>
+<header>
+  <h1>❄ Snowflake Brain</h1>
+  <nav><a href="index.html">Reference architectures</a><a href="snippets.html" class="on">Snippets</a></nav>
+  <span class="spacer"></span>
+  <button id="themeBtn" type="button">Dark</button>
+</header>
+<main>
+  <div id="menu"></div>
+  <section id="content">
+    <p class="intro" id="intro"></p>
+    <div class="filters">
+      <input id="q" type="search" placeholder="Search title, summary, feature, SQL…" aria-label="Search">
+      <select id="tooling" aria-label="Tooling"><option value="">All tooling</option></select>
+      <select id="level" aria-label="Level"><option value="">All levels</option></select>
+      <select id="status" aria-label="Status"><option value="">Any status</option><option value="ga">GA</option><option value="preview">Preview</option><option value="verify">Status not checked</option></select>
+      <label class="meta"><input id="testedOnly" type="checkbox"> Tested in an account only</label>
+    </div>
+    <div class="chips" id="features"></div>
+    <div id="list"></div>
+    <footer>Each entry is our own example, checked against the Snowflake docs on the date shown. Where an entry was inspired by a post, the source is linked and credited; the code here is not copied from it.
+      “Not yet run” means nobody has executed the snippet in a Snowflake account yet. Snowflake is a trademark of Snowflake Inc.; this site is independent.</footer>
+  </section>
+</main>
+<script>
+const DATA = /*__SNIPPETS__*/{};
+const TAX = DATA.taxonomy || {use_cases:[],tooling:[],levels:[]};
+const ENTRIES = DATA.entries || [];
+const UCS = TAX.use_cases.slice().sort((a,b)=>a.order-b.order);
+const STATUS = {ga:'GA', preview:'Preview', verify:'Status not checked'};
+const PLATFORM = {medium:'Medium', reddit:'Reddit', stackoverflow:'Stack Overflow', quickstarts:'Snowflake Quickstarts', 'snowflake-labs':'Snowflake Labs', 'snowflake-docs':'Snowflake docs', dbt:'dbt', blog:'Blog', other:'Web'};
+let st = {uc:'', q:'', tooling:'', level:'', status:'', tested:false, feature:'', open:''};
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function store(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v);}catch(e){ return null; } }
+function setTheme(t){ document.documentElement.dataset.theme=t; document.getElementById('themeBtn').textContent=t==='dark'?'Light':'Dark'; store('sra-theme',t); }
+
+function matches(e, ignoreUc){
+  if(!ignoreUc && st.uc && e.use_case!==st.uc) return false;
+  if(st.tooling && !(e.tooling||[]).includes(st.tooling)) return false;
+  if(st.level && e.level!==st.level) return false;
+  if(st.status && e.status!==st.status) return false;
+  if(st.tested && !e.tested_in_account) return false;
+  if(st.feature && !(e.features||[]).includes(st.feature)) return false;
+  if(st.q){
+    const hay = [e.title,e.summary,e.snippet,(e.features||[]).join(' '),(e.notes||[]).join(' '),e.source&&e.source.title].join(' ').toLowerCase();
+    if(!st.q.toLowerCase().split(/\s+/).every(w=>hay.includes(w))) return false;
+  }
+  return true;
+}
+function menu(){
+  const all = ENTRIES.filter(e=>matches(e,true));
+  document.getElementById('menu').innerHTML =
+    `<div class="uc ${st.uc?'':'on'}" data-uc=""><span>All use cases</span><span class="n">${all.length}</span></div>` +
+    UCS.map(u=>{ const n=all.filter(e=>e.use_case===u.id).length;
+      return `<div class="uc ${st.uc===u.id?'on':''} ${n?'':'empty'}" data-uc="${u.id}" title="${esc(u.blurb)}"><span>${esc(u.name)}</span><span class="n">${n}</span></div>`; }).join('');
+  document.querySelectorAll('.uc').forEach(el=>el.onclick=()=>{ st.uc=el.dataset.uc; st.feature=''; render(); });
+}
+function chips(){
+  const pool = ENTRIES.filter(e=>!st.uc || e.use_case===st.uc);
+  const feats = [...new Set(pool.flatMap(e=>e.features||[]))].sort();
+  document.getElementById('features').innerHTML = feats.map(f=>`<span class="chip ${st.feature===f?'on':''}" data-f="${esc(f)}">${esc(f)}</span>`).join('');
+  document.querySelectorAll('.chip').forEach(el=>el.onclick=()=>{ st.feature = st.feature===el.dataset.f?'':el.dataset.f; render(); });
+}
+function card(e){
+  const open = st.open===e.id;
+  const uc = UCS.find(u=>u.id===e.use_case);
+  const tested = e.tested_in_account ? `<span class="tag tested">Tested ${esc(e.tested_in_account)}</span>` : `<span class="tag untested">Not yet run</span>`;
+  const tags = `<div class="tags"><span class="tag st st-${e.status}">${STATUS[e.status]||e.status}</span>${tested}
+    <span class="tag">${esc(uc?uc.name:e.use_case)}</span><span class="tag">${esc(e.level)}</span>${(e.tooling||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}
+    ${e.source?`<span class="tag">via ${esc(PLATFORM[e.source.platform]||e.source.platform)}</span>`:''}</div>`;
+  let d = '';
+  if(open){
+    d = `<div class="detail">
+      <pre><button class="copy" type="button" data-id="${e.id}">Copy</button><code>${esc(e.snippet)}</code></pre>
+      ${(e.notes||[]).length?`<b>Watch out for</b><ul>${e.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:''}
+      ${e.status_note?`<p class="meta">${esc(e.status_note)}</p>`:''}
+      <p><b>Snowflake docs</b></p><ul>${e.docs.map(u=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace('https://docs.snowflake.com/en/',''))}</a></li>`).join('')}</ul>
+      ${e.source?`<p class="meta">Inspired by <a href="${esc(e.source.url)}" target="_blank" rel="noopener">${esc(e.source.title)}</a>${e.source.author?` by ${esc(e.source.author)}`:''}${e.source.date?` (${esc(e.source.date)})`:''}. Read the original for the full explanation.</p>`:''}
+      <p class="meta">Checked against the docs ${esc(e.checked_against_docs)} · <a href="?snippet=${esc(e.id)}">Link to this snippet</a></p>
+    </div>`;
+  }
+  return `<article class="card ${open?'open':''}" id="s-${e.id}"><h2 data-id="${e.id}" tabindex="0">${esc(e.title)}</h2><p class="sum">${esc(e.summary)}</p>${tags}${d}</article>`;
+}
+function render(){
+  const u = UCS.find(x=>x.id===st.uc);
+  document.getElementById('intro').textContent = u ? u.blurb : `${ENTRIES.length} Snowflake examples, grouped by what you are trying to do. Pick a use case, filter, or search.`;
+  menu(); chips();
+  const rows = ENTRIES.filter(e=>matches(e,false)).sort((a,b)=>(UCS.findIndex(x=>x.id===a.use_case)-UCS.findIndex(x=>x.id===b.use_case))||a.title.localeCompare(b.title));
+  document.getElementById('list').innerHTML = rows.length ? rows.map(card).join('') : `<p class="none">No snippets match. Clear a filter or pick another use case.</p>`;
+  document.querySelectorAll('.card h2').forEach(h=>{ h.onclick=()=>{ st.open = st.open===h.dataset.id?'':h.dataset.id; render(); }; h.onkeydown=ev=>{ if(ev.key==='Enter') h.click(); }; });
+  document.querySelectorAll('.copy').forEach(b=>b.onclick=()=>{ const e=ENTRIES.find(x=>x.id===b.dataset.id); try{ navigator.clipboard.writeText(e.snippet); b.textContent='Copied'; }catch(err){ b.textContent='Select and copy'; } });
+  try{
+    const q = new URLSearchParams();
+    if(st.uc) q.set('uc',st.uc); if(st.q) q.set('q',st.q); if(st.tooling) q.set('tooling',st.tooling);
+    if(st.level) q.set('level',st.level); if(st.status) q.set('status',st.status); if(st.feature) q.set('feature',st.feature);
+    if(st.open) q.set('snippet',st.open);
+    history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:''));
+  }catch(e){}
+}
+function init(){
+  const tSel=document.getElementById('tooling'), lSel=document.getElementById('level');
+  TAX.tooling.forEach(t=>tSel.insertAdjacentHTML('beforeend',`<option>${esc(t)}</option>`));
+  TAX.levels.forEach(l=>lSel.insertAdjacentHTML('beforeend',`<option>${esc(l)}</option>`));
+  const p = new URLSearchParams(location.search);
+  st.uc=p.get('uc')||''; st.q=p.get('q')||''; st.tooling=p.get('tooling')||''; st.level=p.get('level')||''; st.status=p.get('status')||''; st.feature=p.get('feature')||''; st.open=p.get('snippet')||'';
+  if(st.open){ const e=ENTRIES.find(x=>x.id===st.open); if(e) st.uc=e.use_case; }
+  document.getElementById('q').value=st.q; tSel.value=st.tooling; lSel.value=st.level; document.getElementById('status').value=st.status;
+  document.getElementById('q').oninput=ev=>{ st.q=ev.target.value.trim(); render(); };
+  tSel.onchange=ev=>{ st.tooling=ev.target.value; render(); };
+  lSel.onchange=ev=>{ st.level=ev.target.value; render(); };
+  document.getElementById('status').onchange=ev=>{ st.status=ev.target.value; render(); };
+  document.getElementById('testedOnly').onchange=ev=>{ st.tested=ev.target.checked; render(); };
+  setTheme(p.get('theme') || store('sra-theme') || 'light');
+  document.getElementById('themeBtn').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+  render();
+  if(st.open){ const el=document.getElementById('s-'+st.open); if(el) el.scrollIntoView({block:'start'}); }
+}
+init();
+</script>
+</body>
+</html>

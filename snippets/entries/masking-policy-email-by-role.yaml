@@ -1,0 +1,28 @@
+id: masking-policy-email-by-role
+title: Mask an email column for everyone except one role
+use_case: govern
+features: [masking-policies, column-level-security]
+tooling: [sql]
+level: beginner
+status: ga
+status_note: "Long-standing GA feature (Enterprise Edition or higher). Syntax checked against CREATE MASKING POLICY on 2026-12-15."
+docs:
+  - https://docs.snowflake.com/en/sql-reference/sql/create-masking-policy
+  - https://docs.snowflake.com/en/sql-reference/sql/alter-table-column
+checked_against_docs: 2026-12-15
+tested_in_account: null
+summary: >
+  One policy object decides what each role sees; attach it to any column of the same type.
+snippet: |
+  CREATE OR REPLACE MASKING POLICY governance.email_mask
+    AS (val STRING) RETURNS STRING ->
+    CASE
+      WHEN CURRENT_ROLE() IN ('ANALYST') THEN val
+      ELSE '*********'
+    END;
+
+  ALTER TABLE crm.customers MODIFY COLUMN email
+    SET MASKING POLICY governance.email_mask;
+notes:
+  - "CURRENT_ROLE() checks only the primary role. Consider IS_ROLE_IN_SESSION() if users rely on role hierarchy or secondary roles (verify in the docs for your use)."
+  - "The ALTER TABLE ... MODIFY COLUMN ... SET MASKING POLICY form matches the example on the ALTER TABLE ... ALTER COLUMN page (checked 2026-12-15)."

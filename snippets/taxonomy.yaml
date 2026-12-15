@@ -1,0 +1,15 @@
+# Navigation for the Snippets page. use_case is the primary menu; the others are filters.
+# Use-case order follows the reference-architecture boards: land the data, shape it, govern it, use it.
+use_cases:
+  - { id: ingest,      order: 1, name: "Ingest",             blurb: "Getting data in: COPY INTO, Snowpipe, Snowpipe Streaming, stages, Iceberg, Openflow." }
+  - { id: transform,   order: 2, name: "Transform",          blurb: "Shaping data: dbt, Dynamic Tables, Streams & Tasks, MERGE, Snowpark." }
+  - { id: model,       order: 3, name: "Model",              blurb: "Star schema, Data Vault, SCD patterns, semantic views." }
+  - { id: govern,      order: 4, name: "Govern & secure",    blurb: "Roles and grants, masking, row access, tags, data metric functions." }
+  - { id: performance, order: 5, name: "Performance & cost", blurb: "Warehouses, clustering, resource monitors, query tuning." }
+  - { id: serve,       order: 6, name: "Share & serve",      blurb: "Secure views, data sharing, Streamlit, Native Apps." }
+  - { id: ai_ml,       order: 7, name: "AI & ML",            blurb: "Cortex AI functions, Cortex Search, Cortex Analyst, ML functions." }
+  - { id: devops,      order: 8, name: "DevOps",             blurb: "Git integration, Snowflake CLI, CI/CD, Terraform." }
+
+tooling: [sql, dbt, snowpark-python, cli, terraform]
+levels: [beginner, intermediate, advanced]
+platforms: [snowflake-docs, quickstarts, snowflake-labs, medium, reddit, stackoverflow, dbt, blog, other]

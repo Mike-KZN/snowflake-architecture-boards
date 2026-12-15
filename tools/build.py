@@ -1,16 +1,24 @@
-"""Build dist/index.html: validate every board YAML in architectures/ and embed them as JSON.
+"""Build the static site.
 
-Usage:  python tools/build.py
+  dist/index.html     reference-architecture boards (architectures/*.yaml)
+  dist/snippets.html  snippet collection (snippets/entries/*.yaml, navigation from snippets/taxonomy.yaml)
+
+Usage:  python tools/build.py                 validate + build
+        python tools/build.py --check-links   also check every docs/source URL answers (needs network)
 Needs:  PyYAML (pip install pyyaml)
 """
+import datetime
 import json
 import pathlib
+import re
 import sys
+import urllib.request
 
 import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ARCH = ROOT / "architectures"
+SNIP = ROOT / "snippets"
 DIST = ROOT / "dist"
 # Required layer/band ids per board type. "industry" is the default.
 LAYERS_REQUIRED = {
@@ -65,6 +73,85 @@ def validate(board: dict, name: str) -> list[str]:
     return errs
 
 
+# ---------------------------------------------------------------- snippets
+SNIP_REQUIRED = ["id", "title", "use_case", "features", "tooling", "level", "status", "docs",
+                 "checked_against_docs", "summary", "snippet"]
+SNIP_STATUSES = {"ga", "preview", "verify"}
+
+
+def _is_date(v) -> bool:
+    if isinstance(v, datetime.date):
+        return True
+    return isinstance(v, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", v) is not None
+
+
+def validate_snippet(e: dict, name: str, tax: dict) -> list[str]:
+    errs = []
+    uc_ids = {u["id"] for u in tax["use_cases"]}
+    for k in SNIP_REQUIRED:
+        if e.get(k) in (None, "", []):
+            errs.append(f"{name}: missing {k}")
+    if errs:
+        return errs
+    if f"{e['id']}.yaml" != name:
+        errs.append(f"{name}: file name must be <id>.yaml")
+    if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", e["id"]):
+        errs.append(f"{name}: id must be kebab-case")
+    if e["use_case"] not in uc_ids:
+        errs.append(f"{name}: unknown use_case {e['use_case']} (see snippets/taxonomy.yaml)")
+    for t in e["tooling"]:
+        if t not in tax["tooling"]:
+            errs.append(f"{name}: unknown tooling {t}")
+    if e["level"] not in tax["levels"]:
+        errs.append(f"{name}: unknown level {e['level']}")
+    if e["status"] not in SNIP_STATUSES:
+        errs.append(f"{name}: status must be one of {sorted(SNIP_STATUSES)}")
+    if e["status"] in {"ga", "preview"} and not e.get("status_note"):
+        errs.append(f"{name}: status {e['status']} needs a dated status_note")
+    if not any(str(u).startswith("https://docs.snowflake.com/") for u in e["docs"]):
+        errs.append(f"{name}: needs at least one https://docs.snowflake.com/ link")
+    if not _is_date(e["checked_against_docs"]):
+        errs.append(f"{name}: checked_against_docs must be YYYY-MM-DD")
+    if e.get("tested_in_account") is not None and not _is_date(e["tested_in_account"]):
+        errs.append(f"{name}: tested_in_account must be YYYY-MM-DD or null")
+    src = e.get("source")
+    if src is not None:
+        for k in ("url", "title", "platform"):
+            if not src.get(k):
+                errs.append(f"{name}: source.{k} missing")
+        if src.get("platform") and src["platform"] not in tax["platforms"]:
+            errs.append(f"{name}: unknown source.platform {src['platform']}")
+    return errs
+
+
+def load_snippets() -> tuple[dict, list, list[str]]:
+    tax = yaml.safe_load((SNIP / "taxonomy.yaml").read_text(encoding="utf-8"))
+    entries, errs, seen = [], [], set()
+    for path in sorted((SNIP / "entries").glob("*.yaml")):
+        e = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        errs += validate_snippet(e, path.name, tax)
+        if e.get("id") in seen:
+            errs.append(f"{path.name}: duplicate id {e.get('id')}")
+        seen.add(e.get("id"))
+        entries.append(e)
+    return tax, entries, errs
+
+
+def check_links(entries: list) -> list[str]:
+    bad = []
+    for e in entries:
+        urls = list(e.get("docs", [])) + ([e["source"]["url"]] if e.get("source") else [])
+        for u in urls:
+            req = urllib.request.Request(u, method="HEAD", headers={"User-Agent": "snippet-link-check"})
+            try:
+                with urllib.request.urlopen(req, timeout=15) as r:
+                    if r.status >= 400:
+                        bad.append(f"{e['id']}: {u} -> {r.status}")
+            except Exception as ex:  # noqa: BLE001
+                bad.append(f"{e['id']}: {u} -> {ex}")
+    return bad
+
+
 def main() -> int:
     manifest = json.loads((ARCH / "manifest.json").read_text(encoding="utf-8"))
     boards, errors = [], []
@@ -73,14 +160,24 @@ def main() -> int:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
         errors += validate(data, entry["file"])
         boards.append(data)
+    tax, snippets, snip_errors = load_snippets()
+    errors += snip_errors
     if errors:
         print("Validation failed:\n  " + "\n  ".join(errors))
         return 1
+    if "--check-links" in sys.argv:
+        bad = check_links(snippets)
+        if bad:
+            print("Link check failed:\n  " + "\n  ".join(bad))
+            return 1
+    DIST.mkdir(exist_ok=True)
     template = (ROOT / "tools" / "template.html").read_text(encoding="utf-8")
     payload = json.dumps(boards, ensure_ascii=False, default=str).replace("</", "<\\/")
-    DIST.mkdir(exist_ok=True)
     (DIST / "index.html").write_text(template.replace("/*__BOARDS__*/[]", payload), encoding="utf-8")
-    print(f"Built dist/index.html with {len(boards)} board(s).")
+    snip_tpl = (ROOT / "tools" / "snippets_template.html").read_text(encoding="utf-8")
+    snip_payload = json.dumps({"taxonomy": tax, "entries": snippets}, ensure_ascii=False, default=str).replace("</", "<\\/")
+    (DIST / "snippets.html").write_text(snip_tpl.replace("/*__SNIPPETS__*/{}", snip_payload), encoding="utf-8")
+    print(f"Built dist/index.html with {len(boards)} board(s) and dist/snippets.html with {len(snippets)} snippet(s).")
     return 0
 
 

@@ -1,0 +1,31 @@
+id: copy-into-validate-then-load
+title: Dry-run a CSV load, then load with an error budget
+use_case: ingest
+features: [copy-into, stages, file-formats]
+tooling: [sql]
+level: beginner
+status: ga
+status_note: "Long-standing GA command. Options checked against the COPY INTO <table> reference on 2026-12-15."
+docs:
+  - https://docs.snowflake.com/en/sql-reference/sql/copy-into-table
+checked_against_docs: 2026-12-15
+tested_in_account: null        # set to a date once someone has run it
+summary: >
+  Run COPY INTO with VALIDATION_MODE first to see every bad row without loading anything, then run the
+  real load with ON_ERROR set so one bad file doesn't stop the batch.
+snippet: |
+  -- 1. Dry run: list every row that would fail. Nothing is loaded.
+  COPY INTO raw.orders
+    FROM @raw.landing/orders/
+    FILE_FORMAT = (TYPE = CSV SKIP_HEADER = 1)
+    VALIDATION_MODE = RETURN_ERRORS;
+
+  -- 2. Real load: skip any file where more than 5% of rows fail.
+  COPY INTO raw.orders
+    FROM @raw.landing/orders/
+    FILE_FORMAT = (TYPE = CSV SKIP_HEADER = 1)
+    ON_ERROR = 'SKIP_FILE_5%';
+notes:
+  - "VALIDATION_MODE doesn't work with COPY statements that transform data during the load, or with Iceberg tables."
+  - "Don't combine SKIP_HEADER with PARSE_HEADER = TRUE."
+  - "Default ON_ERROR for COPY INTO is ABORT_STATEMENT."
