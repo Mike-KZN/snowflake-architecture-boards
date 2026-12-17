@@ -2,6 +2,7 @@
 # Original work for the "Snowflake Brain" project. Not derived from any vendor's board content.
 # Status values: ga | preview | verify   (verify = not yet checked against Snowflake release notes)
 # Every `docs` URL below was located via web search on 2026-12-02; null means "find and add".
+# 2026-12-17: Serve & Share expanded (Dashboards, App Runtime, Sigma, Power BI, Tableau, ThoughtSpot, CoCo for Office).
 
 board:
   id: life_insurance_aws
@@ -9,13 +10,13 @@ board:
   sector: Financial Services
   industry: Life Insurance
   cloud: aws
-  version: 0.1.0
-  last_reviewed: 2026-12-02
+  version: 0.2.0
+  last_reviewed: 2026-12-17
   reviewed_by: Snowflake Brain
   summary: >
     A reference pattern for a life insurer landing policy, underwriting, claims, actuarial and
-    distribution data on Snowflake (AWS), governing it once with Horizon, and serving BI,
-    AI agents, apps and partner shares from the same governed copy.
+    distribution data on Snowflake (AWS), governing it once with Horizon, and serving dashboards,
+    BI tools, AI agents, apps and partner shares from the same governed copy.
   disclaimer: >
     Illustrative pattern, not a design for a specific client. Feature availability varies by
     edition, cloud and region; check Snowflake release notes before committing a design.
@@ -230,21 +231,76 @@ components:
     domains: [actuarial, claims, distribution, customer]
 
   # ---------------- Serve & Share ----------------
+  # Snowflake-native front ends: Dashboards for read-only KPIs, Streamlit for Python data apps,
+  # App Runtime for custom web apps. See the decision matrix in README. Checked 2026-12-17.
+  - id: snowflake_dashboards
+    name: Snowflake Dashboards
+    layer: serve
+    kind: snowflake
+    status: preview
+    status_note: Public Preview (no GA announced as of 17 Dec 2026). Legacy Snowsight dashboards were removed on 22 Jun 2026. Runs with each viewer's own rights; no result cache shared across viewers.
+    docs: https://docs.snowflake.com/en/user-guide/snowflake-dashboards
+    why: AI-first, SQL-backed tile dashboards built conversationally with Cortex Code and opened in Snowsight or CoWork, where users can ask follow-up questions on a tile. Fits claims and adviser KPIs that must respect each viewer's row access.
+    domains: [claims, distribution, policy]
   - id: streamlit
     name: Streamlit in Snowflake
     layer: serve
     kind: snowflake
     status: ga
+    status_note: GA. New apps default to the container runtime (2026_06 bundle). Embedding in external pages GA 15 Sep 2026; over private connectivity GA 14 Dec 2026.
     docs: https://docs.snowflake.com/en/developer-guide/streamlit/about-streamlit
-    why: Internal apps such as an underwriting triage workbench or claims assessor view, under Snowflake RBAC.
+    why: Python data apps with write-back and forms, such as an underwriting triage workbench or claims assessor view. The only option with documented embedding for users outside Snowflake.
     domains: [new_business, claims]
-  - id: bi
-    name: BI tools (e.g. Power BI, Tableau)
+  - id: app_runtime
+    name: Snowflake App Runtime
+    layer: serve
+    kind: snowflake
+    status: ga
+    status_note: GA 1 Sep 2026 for managed compute. Serverless compute and Workspaces development in Preview (19 Nov 2026); App Runtime in Native Apps in Preview (4 Dec 2026). Managed apps bill until suspended, and cost is reported at account level only.
+    docs: https://docs.snowflake.com/en/release-notes/2026/other/2026-09-01-snowflake-app-runtime-ga
+    why: Full-stack web apps (Node.js / Next.js) inside Snowflake with SSO, for product-grade tools such as an adviser workbench with multi-step workflows and a Cortex Agents back end.
+    domains: [distribution, customer]
+  - id: sigma
+    name: Sigma
     layer: serve
     kind: partner
     status: n/a
-    why: Executive, finance and distribution dashboards on curated marts or semantic views.
-    domains: [actuarial, distribution, policy, customer]
+    docs: https://www.sigmacomputing.com/resources/announcements/sigma-launches-native-semantic-layer-integration-and-ai-sql-capabilities-on-snowflake-ai-data-cloud
+    why: Spreadsheet-style BI that queries Snowflake live, reads semantic views natively and writes back to Snowflake tables; integrates with Cortex Agents. Suits actuarial assumption tables and what-if planning.
+    domains: [actuarial, distribution]
+  - id: power_bi
+    name: Microsoft Power BI
+    layer: serve
+    kind: partner
+    status: n/a
+    docs: https://learn.microsoft.com/power-query/connectors/snowflake
+    why: Enterprise and finance reporting, such as IFRS 17 packs. Power BI keeps its own semantic model; Semantic View Autopilot can convert Power BI models into Snowflake semantic views (GA 18 Aug 2026) so AI agents and Power BI share one definition.
+    domains: [actuarial, policy]
+  - id: tableau
+    name: Tableau
+    layer: serve
+    kind: partner
+    status: n/a
+    docs: https://www.snowflake.com/en/blog/engineering/semantic-views-tableau/
+    why: Visual analytics on semantic views through a live connection (Tableau data source export in Public Preview since Mar 2026). Cortex Code can also convert Tableau workbooks into Streamlit apps (Preview, Nov 2026).
+    domains: [distribution, customer]
+  - id: thoughtspot
+    name: ThoughtSpot (Spotter)
+    layer: serve
+    kind: partner
+    status: n/a
+    docs: https://www.thoughtspot.com/press-releases/thoughtspot-expands-governed-enterprise-ai-with-snowflake-cortex-ai-and-semantic-views
+    why: Search- and agent-led analytics. Spotter works with Cortex Analyst and Cortex Agents and imports Snowflake semantic views (announced Jun 2026; check availability).
+    domains: [distribution, claims]
+  - id: coco_office
+    name: Snowflake CoCo for Excel & Google Sheets
+    layer: serve
+    kind: snowflake
+    status: preview
+    status_note: Preview 3 Nov 2026.
+    docs: null
+    why: Generative AI help for spreadsheet users who pull governed Snowflake data into Excel or Sheets, such as actuarial and finance analysts.
+    domains: [actuarial]
   - id: sharing
     name: Secure Data Sharing & listings
     layer: serve
@@ -328,7 +384,7 @@ use_cases:
   - id: uc_ifrs17
     name: IFRS 17 & actuarial data mart
     domain: actuarial
-    path: [src_pas, snowpipe, tables, dbt_projects, snowpark, semantic_views, bi]
+    path: [src_pas, snowpipe, tables, dbt_projects, snowpark, semantic_views, power_bi]
     outcome: Tested, auditable cohort and cash-flow inputs for reserving and IFRS 17 reporting.
   - id: uc_reins_share
     name: Reinsurance bordereaux exchange
@@ -345,3 +401,18 @@ use_cases:
     domain: distribution
     path: [src_crm, src_pas, dbt_projects, semantic_views, intelligence, masking_rap]
     outcome: Advisers and managers ask questions in plain language, limited to the book they may see.
+  - id: uc_claims_ops
+    name: Claims operations dashboard
+    domain: claims
+    path: [src_claims, openflow, dynamic_tables, semantic_views, snowflake_dashboards, intelligence]
+    outcome: Team leaders see open claims, ageing and service-level breaches filtered to their own teams, and ask follow-up questions in CoWork.
+  - id: uc_assumptions
+    name: Actuarial assumption sign-off with write-back
+    domain: actuarial
+    path: [tables, dbt_projects, snowpark, semantic_views, sigma, power_bi]
+    outcome: Actuaries review and adjust assumption tables in Sigma, changes are written back to Snowflake with an audit trail, and the signed-off view feeds IFRS 17 reporting.
+  - id: uc_adviser_app
+    name: Adviser workbench app
+    domain: distribution
+    path: [src_crm, src_pas, dbt_projects, semantic_views, intelligence, app_runtime, masking_rap]
+    outcome: Advisers work their book in one branded app with an agent for questions, limited to the clients they may see.
