@@ -144,7 +144,7 @@ function side(){
       <p class="meta">${esc(KIND[c.kind]||c.kind)} · <span style="color:${st.c}">● ${st.t}</span></p>
       <p>${esc(c.why)}</p>
       ${c.status_note?`<p class="meta">${esc(c.status_note)}</p>`:''}
-      ${c.docs?`<p><a href="${esc(c.docs)}" target="_blank" rel="noopener">Snowflake docs ↗</a></p>`:(c.kind==='snowflake'?'<p class="meta">Docs link not yet added.</p>':'')}
+      ${c.docs?`<p><a href="${esc(c.docs)}" target="_blank" rel="noopener">${c.kind==='snowflake'?'Snowflake docs':'Source'} ↗</a></p>`:(c.kind==='snowflake'?'<p class="meta">Docs link not yet added.</p>':'')}
       ${doms?`<p class="meta">Used in: ${esc(doms)}</p>`:''}
       <p><button type="button" id="clr">Close</button></p><hr style="border:0;border-top:1px solid var(--line)">`;
   }
