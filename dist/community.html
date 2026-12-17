@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Snowflake Community Atlas</title>
+<title>Snowflake Ecosystem Atlas</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;padding:3vw;max-width:1550px;background:#f1f6fb;color:#122f49;font:15px/1.5 system-ui}
 a{color:#075f98;text-decoration:none}a:hover{text-decoration:underline}
@@ -20,20 +20,38 @@ section button{background:#153954;border-color:#41617b;padding:5px 11px}section 
 #remote a{color:white;border-bottom:1px dotted #9bb7cb;font-size:13px}
 footer{font-size:13px;color:#486079}summary{cursor:pointer;font-weight:650;margin-bottom:8px}
 @media(max-width:850px){main{grid-template-columns:1fr}section{padding:10px}aside{height:420px}.bar{gap:6px}button,select{font-size:13px}}
+
+.Partner{background:#41da9c;border-radius:2px;transform:rotate(0deg)}
+.layer{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:8px 10px;background:white;border:1px solid #cbd9e5;cursor:pointer}
+.layer:has(:checked){background:#123757;color:white}
+.layer input{flex:none;min-width:0;width:16px;height:16px;accent-color:#1376ab;cursor:pointer}
+.layer i{margin-right:0}
+#filters,#tools{margin-top:12px;font-size:14px}
+#tools select{padding:7px}#tools input{min-width:165px}
+#stats{font-size:12px;color:#426078;font-weight:500;display:block}
+#list em{color:#8c4b0b;font-size:12px;display:block}
+@media(max-width:600px){.layer{font-size:12px;padding:6px}.layer input{margin:0}#tools input{flex-basis:100%}}
 </style>
 <nav><a href="index.html">← Architecture boards</a><span>DIRECTORY SNAPSHOT · 17 DEC 2026</span></nav>
-<h1>Snowflake Community Atlas</h1>
-<p>Explore 72 local chapters across 35 countries, 4 special interest groups and 25 online resources across 9 language options.</p>
-<div class="bar" id="filters"></div>
+<h1>Snowflake Ecosystem Atlas</h1>
+<p>Compare local chapters and online resources with 243 consulting and implementation profiles across 41 headquarters locations.</p>
+<div class="bar" id="filters" role="group" aria-label="Map layers"></div>
+<div class="bar" id="tools">
+<input id="query" aria-label="Search" placeholder="Search names, locations or languages">
+<select aria-label="Country" id="country"><option value="">All locations</option></select>
+<select aria-label="Partner tier" id="tier"><option value="">All partner tiers</option><option>Elite</option><option>Premier</option><option>Select</option></select>
+<button id="clear">Reset filters</button></div>
 <main><section>
-<div class="bar"><button id="plus" aria-label="Zoom in">＋</button><button id="minus" aria-label="Zoom out">−</button><button id="reset">Reset view</button><small id="hint">Drag to pan · Select a marker to see matches</small></div>
-<svg viewBox="0 0 1080 450" aria-label="Chapter and forum map">
+<div class="bar"><button id="plus" aria-label="Zoom in">＋</button><button id="minus" aria-label="Zoom out">−</button><button id="reset">Reset view</button><small id="hint">Drag to pan · Markers may group nearby countries</small></div>
+<svg viewBox="0 0 1080 450" aria-label="Chapter, forum and consulting partner map">
 <defs><pattern id="grid" width="90" height="90" patternUnits="userSpaceOnUse"><path d="M0 90V0H90" fill="none" stroke="#183952"/></pattern></defs>
 <rect width="1080" height="450" fill="url(#grid)"/>
 <path id="land" fill="#305674" d="M1074 308l1 -1 1 1 0 1 -2 1 -2 -1 0 -1 1 -1 1 1ZM1080 303l1 0 -1 2 -2 0 -2 1 0 -1 1 -1 1 0 2 -1ZM658 269l-2 4 0 1 2 2 0 2 0 1 0 1 1 2 1 3 1 1 0 1 0 3 1 3 0 5 0 1 -1 2 -1 2 -2 2 -2 1 -4 2 -3 3 -1 1 -2 2 -2 0 0 2 2 3 0 2 1 0 0 3 -1 2 1 0 -1 1 -1 1 -2 1 -4 2 -1 1 0 1 1 1 -1 1 0 2 -1 3 0 1 -2 2 -1 0 -1 2 -1 1 -2 2 -3 4 -2 1 -3 2 -3 1 -1 0 -1 1 -1 -1 -2 1 -3 -1 -2 1 -1 0 -3 1 -3 0 -2 1 -1 0 -1 -1 -1 0 -2 -1 0 -2 -1 -2 1 -1 0 -2 -2 -3 -2 -2 -2 -4 -2 -3 -1 -2 -1 -3 -1 -2 -1 -4 0 -4 0 -2 -1 -1 -2 -2 -2 -4 0 -2 -3 -3 0 -2 0 -2 0 -3 1 -2 1 -2 1 -2 0 -2 2 -2 1 -1 0 -2 0 -2 -1 -1 -1 -2 0 -2 1 -1 -1 -3 -1 -2 -1 -2 0 -1 0 -1 -1 -2 -3 -3 -3 -3 -2 -3 -2 -3 0 -1 1 -1 1 -2 0 -2 1 -4 0 -2 -1 -2 -1 -1 -1 -1 -1 0 1 -1 -4 1 -1 0 -1 0 -2 0 -2 -2 -1 -2 -2 -2 -2 0 -3 0 -2 1 -3 0 -5 2 -1 1 -3 1 -3 -1 -1 0 -2 -1 -2 0 -4 1 -2 1 -3 1 -1 0 -3 -1 -3 -3 -2 -1 -2 -2 -1 -1 -2 -1 -2 -1 0 -1 -1 -3 -1 -1 -1 -2 -1 0 -1 -1 0 -1 -1 -1 -2 -1 -1 -1 -1 0 0 -1 -1 -1 -1 -2 1 -2 -1 -2 -2 -1 1 -1 2 -2 1 -1 -1 -2 1 -1 1 -3 -1 -3 0 -2 0 -1 -1 -2 -1 -1 0 -1 0 -2 1 0 1 -2 0 -1 1 -2 2 -2 1 -1 1 -1 0 -2 1 -2 2 -1 2 -3 1 -1 3 0 2 -2 2 -1 2 -3 0 -4 1 -2 0 -2 2 -2 3 -1 2 -1 2 -3 1 -2 2 0 2 1 3 0 3 0 1 0 3 -1 4 -1 2 -1 2 -1 5 0 5 -1 2 1 3 -1 3 0 1 0 2 0 4 -1 2 0 0 2 2 -1 -1 2 0 1 1 1 -1 2 -2 2 1 2 2 0 0 1 1 1 4 1 1 -1 3 1 4 1 1 3 3 0 4 2 3 1 2 -1 1 -1 -1 -2 1 -2 3 -1 2 -1 4 1 1 1 1 0 1 1 3 0 0 1 4 0 3 1 3 1 2 0 2 -1 1 0 3 -1 2 1 1 1 1 -1 2 1 2 0 2 -1 1 -1 -1 0 1 -1 1 -2 0 -1 1 -3 2 -2 0 -2 0 -1 -1 -2 1 -1 -1 0 -3 0 -2 1 -4 1 -3 -2 -3 0 -1 1 -2 1 -3 -2 -3 0 -2 -3 -2 -2 1 -2 -1 -1 3 -3 4 0 2 -3 5 1 4 -2 4 -1 5 0 5 2 4 1 4 0 2 0 4 -2 0 -1 -1 -2 -1 -1 -2 0 -1 -1 -4 -3 -3 -1 -3 -2 2 0 3 -3 -2 -1 4 -1 0 -1 -2 1 -3 0 -2 1 -3 0 -2 1 0 2 2 1 3 0 -1 1 -3 0 -4 2 -2 -1 1 -1 -4 -1 1 -1 3 -1 -1 0 -5 -1 0 -1 -3 0 -1 2 -2 2 0 1 -2 1 0 -1 -1 4 -2 1 -1 2 1 2 0 1 3 1 -1 1 -3 0 -1 1 -3 2 -1 -2 -2 -1 -1 0 -4 1 2 2 -1 0 -2 0 -2 -1 1 2 1 1 -1 1 2 1 1 1 0 2 -3 -1 1 2 -2 0 1 3 -2 0 -2 -2 -1 -2 -1 -2 -1 -1 -1 -2 -1 -1 0 -1 -2 -1 0 -1 0 -2 1 -1 -1 -1 -1 0 0 -1 -2 0 -2 -2 -2 -1 -3 -1 -2 -2 -1 -1 0 -1 -2 -1 -1 2 -1 -1 0 -1 1 -1 -3 0 -2 1 0 1 0 1 1 2 3 1 1 3 3 2 3 0 1 1 -1 0 2 1 3 1 2 2 0 2 -2 -2 -2 0 -2 2 3 1 -1 1 -1 0 -2 3 -1 0 0 -1 1 -1 0 -1 -1 -2 -1 -1 -1 -1 -1 -1 -2 0 -1 -2 -2 0 -3 -1 -2 -2 -2 -2 -1 -3 -2 0 -2 -1 -2 0 -1 2 -2 0 -2 2 -6 -1 -5 1 0 2 0 1 -3 2 -4 1 0 1 -2 2 -1 2 1 2 -1 1 -1 2 -2 1 -2 2 -4 0 -3 0 -2 1 -1 1 -2 0 -1 -1 -1 -2 -2 0 -2 0 -1 0 -2 0 1 -2 -1 -2 -1 0 -1 -1 1 -2 1 -1 0 -1 1 -2 0 -2 -1 -1 0 -1 0 -2 -1 -1 4 -2 4 0 4 0 3 1 2 0 5 0 2 -2 0 -6 -3 -3 -2 -2 -4 -1 -1 -2 4 -1 5 1 -1 -3 3 1 7 -2 1 -3 3 0 2 -1 1 -1 3 -4 4 -2 3 1 0 -1 3 0 2 -1 0 -1 0 -2 -2 -2 0 -3 1 0 1 -1 2 -1 1 0 3 -1 0 1 -1 1 0 1 2 1 -1 1 -1 -1 -2 3 1 1 0 1 3 1 0 1 3 -1 2 0 3 1 1 1 2 -1 5 -2 4 -1 3 1 0 1 3 0 1 -2 4 -1 -1 -2 0 -2 2 -2 3 -1 2 2 2 0 1 -2 0 -2 -1 0 -2 -1 0 -2 4 0 4 -1 3 1 3 0 3 -2 -3 -2 -5 1 -6 1 -4 0 -2 -1 -3 -1 1 -3 -2 -3 2 -2 2 -1 7 -4 2 0 0 -2 -4 -1 -5 1 -3 2 0 2 -5 2 -5 3 -3 4 2 2 3 2 -2 3 -4 1 -1 5 -1 3 -4 -1 -2 3 -3 0 -1 -3 -3 -3 -2 -5 -2 -1 -6 3 -4 1 -4 -2 -1 -3 -1 -7 3 -2 8 -2 6 -3 5 -5 7 -5 5 -3 9 -3 6 -2 5 0 5 -2 5 0 5 -1 10 3 -4 0 3 2 3 -1 5 2 9 1 11 3 2 2 0 2 -3 1 -5 1 -13 -2 -2 0 4 2 1 2 0 3 4 1 2 0 0 -1 -1 -1 2 -1 7 1 2 0 -2 -2 7 -3 3 0 3 1 2 -2 -3 -2 2 -2 -3 -2 9 1 1 2 -3 0 0 2 2 1 5 -1 0 -2 7 -1 10 -3 2 1 -3 1 4 1 2 -1 6 0 4 -2 4 2 3 -2 -3 -2 2 -1 9 1 4 1 11 4 2 -2 -4 -1 0 -1 -3 0 1 -2 -2 -2 0 -1 6 -3 2 -3 2 0 8 1 0 1 -2 3 1 1 1 2 0 4 3 2 -1 2 -6 4 3 0 1 -1 4 0 1 -2 2 -1 -2 -2 2 -2 -3 0 -1 -2 2 -3 -4 -2 6 -2 -1 -2 1 -1 2 2 -1 3 3 1 -1 -3 5 -1 6 0 5 2 -2 -3 0 -3 5 -1 7 1 6 -1 -2 -1 3 -2 4 0 6 -2 8 0 1 -1 8 0 2 0 7 -1 5 0 1 -2 3 -1 7 -1 5 1 -4 1 7 0 1 2 2 -1 9 0 7 1 2 1 0 2 -4 1 -8 2 -2 0 4 1 4 1 3 -1 2 2 1 -1 5 0 9 0 1 2 13 0 0 -2 6 0 5 0 5 2 1 2 -2 1 4 2 5 2 3 -4 5 2 5 -1 5 1 3 -1 5 1 -3 -3 4 -2 28 2 2 2 8 2 12 0 6 0 2 2 0 2 4 1 4 -1 5 0 6 1 6 -1 5 3 3 -1 -2 -2 1 -1 10 1 6 -1 9 2 4 1 7 2 8 3 0 2 2 1 -1 -2 8 0 6 3 -3 1 -5 1 0 3 -1 0 -3 0 -2 -1 -4 -1 -1 -1 -3 -1 -3 1 -2 -1 1 -1 -4 0 2 2 -2 1 -4 1 -4 0 3 2 2 2 1 1 0 1 0 1 -6 -1 -8 3 -3 0 -5 2 -4 2 -1 1 -4 -2 -8 3 -1 -1 -3 1 -4 -1 -1 2 -4 3 0 1 4 1 -1 5 -3 0 -1 2 1 1 -5 2 -1 3 -4 1 -1 3 -5 3 -1 -2 -1 -4 -2 -7 2 -4 2 -2 0 -1 5 -1 5 -4 6 -3 5 -2 2 -5 -3 1 -2 2 -8 3 -2 -3 -8 1 -7 5 2 2 -7 0 -4 1 0 -3 -5 0 -3 2 -10 -1 -9 1 -10 6 -12 7 5 0 2 2 2 1 2 -2 4 0 4 4 0 2 -2 3 0 4 -2 5 -4 4 -1 2 -4 4 -4 3 -2 2 -4 2 -2 0 -2 -2 -4 2 -1 1 -1 0 -1 1 -1 1 0 2 -1 1 -1 1 -1 0 -2 1 -1 1 0 1 -1 0 1 1 2 1 3 4 0 2 0 3 -1 2 -2 0 -3 2 -3 0 0 -2 1 -2 -2 -3 3 -1 -2 -2 -2 -1 0 1 -1 0 0 -1 -1 0 -1 0 1 -2 1 0 -1 -1 1 -1 0 -1 -2 0 -1 -1 -4 1 -3 1 -3 1 2 -1 -1 -1 3 -2 -2 -2 -3 1 -3 2 -2 2 -3 0 -1 2 1 2 3 0 0 2 2 1 3 -3 3 2 2 0 1 1 -5 1 -1 2 -3 1 -2 2 4 2 1 3 2 3 2 2 0 2 -2 1 1 2 1 1 0 2 -1 2 -2 1 -2 3 -2 4 -3 3 -4 3 -4 3 -4 0 -2 1 -1 -1 -1 2 -4 1 -4 1 -1 3 -1 0 -1 -2 1 -1 -4 -1 -2 0 -4 3 -2 3 -1 2 2 3 3 4 3 2 2 2 1 6 0 5 -3 2 -3 2 -3 2 -4 3 -1 -2 1 -2 -2 -1 -3 -1 -1 -1 -1 -4 -3 -1 -3 0 1 -2 -3 0 0 3 -2 4 -1 3 1 2 2 0 1 3 0 3 2 1 2 1 1 1 1 1 2 1 1 2 0 2 0 2 0 1 1 2 1 0 1 3 0 1 -2 0 -3 -2 -4 -2 0 -2 -2 -2 0 -2 -1 -2 0 -2 -1 -1 -1 -2 0 -1 -2 -2 -1 -1 -1 2 -1 -2 1 -2 1 -3 -1 -2 1 -2 -1 -2 1 -3 -2 -2 -1 -4 0 -3 -2 -3 -1 2 -4 2 -2 0 -1 -1 1 -4 -1 -3 -2 -3 0 -1 -2 -1 -2 -2 -1 -2 0 -1 0 -2 -2 -1 -3 0 1 1 -1 1 -1 0 -1 0 -1 0 -1 0 0 1 -2 0 -4 1 0 2 -2 2 -4 2 -3 3 -2 2 -3 2 0 1 -2 1 -3 1 -1 0 -1 3 1 3 0 3 -1 3 0 5 -2 0 -1 2 1 1 -3 1 -1 2 -1 1 -3 -3 -2 -4 -1 -3 -1 -1 -1 -3 -1 -4 -1 -2 -2 -4 -2 -6 -1 -4 0 -3 0 -3 -4 2 -3 -1 -4 -3 2 -1 -1 -2 -3 -2 -3 -1 -1 -2 -2 -2 -5 0 -5 0 -5 1 -5 -1 -3 -1 -4 0 -1 -4 -2 0 -2 0 -3 2 -4 -1 -3 -3 -2 -1 -2 -2 -3 -4 -1 0 -2 -1 -1 1 -2 0 1 1 -1 1 1 2 1 3 2 1 0 1 2 1 1 1 -1 1 1 1 1 1 0 1 0 1 0 -2 1 -2 1 0 1 1 0 1 -1 2 1 1 0 1 3 -1 2 1 2 0 2 -2 2 -2 2 -2 1 -1 0 1 0 1 0 2 2 2 1 1 2 1 2 0 2 2 0 1 1 0 0 1 -1 2 0 1 -1 1 -2 2 -1 0 -1 0 0 2 0 2 -1 0 -2 1 0 2 -1 0 -2 0 -1 1 0 1 -2 1 -1 0 -2 1 -2 0 -2 1 0 1 0 1 -3 1 -5 2 -3 2 -1 0 -1 0 -2 1 -2 1 -2 0 -1 0 -1 1 -1 0 0 1 -2 0 -3 0 0 -2 0 -1 -1 -1 0 -2 -1 -2 0 -1 0 -1 0 -1 0 -1 -1 -1 0 -1 -2 -2 -1 -2 -1 -2 -2 -3 -2 0 -2 -3 0 -2 0 -2 -2 -3 -1 -1 -2 -1 -1 -2 1 0 -1 -2 -1 0 -1 -3 -2 -2 -2 -2 -1 0 0 -2 0 -1 1 -1 0 -1 -1 2 -1 2 -1 2 -1 -1 -2 -1 -2 -5 0 1 1 3 2 3 2 5 1 1 1 2 3 3 -1 1 1 2 3 2 1 1 1 3 -1 0 0 4 1 3 2 1 1 1 2 3 1 3 1 2 5 3 1 1 2 2 1 1 1 1 1 1 0 1 -2 1 1 1 1 0 1 1 1 2 2 0 3 -1 3 0 3 -1 1 -1 1 0 2 0 1 0 1 -1 2 0 1 -1 1 0 0 1 0 2 0 1 0 1 -1 3 -2 4 -2 4 -2 4 -3 3 -3 4 -3 3 -5 3 -3 2 -3 4 -1 1 0 1 -2 1 -1 1 -1 1 -1 2 -1 1 0 2 -1 1ZM117 46l6 1 4 1 3 0 3 -1 4 -1 4 0 5 -1 5 -1 2 2 2 -1 1 -1 2 0 5 3 4 -2 0 2 4 -1 1 -1 4 1 4 1 7 1 4 0 3 0 4 2 -4 1 6 1 8 0 2 -1 3 2 4 -2 -3 -1 1 -1 4 0 3 0 2 0 3 2 3 0 6 1 4 0 5 0 -1 -2 3 -1 5 1 0 3 2 -2 2 0 1 -3 -3 -2 -3 -1 0 -4 3 -2 4 1 3 1 4 3 -2 2 5 1 0 3 4 -3 4 2 -1 2 3 2 3 -2 2 -2 0 -4 5 1 4 0 4 2 0 1 -2 2 2 1 0 2 -6 2 -4 0 -3 -1 -1 2 -3 2 -1 2 -3 2 -5 0 -2 1 0 2 -4 0 -3 3 -4 3 -1 3 0 3 4 1 2 2 1 3 4 -1 6 1 3 2 2 1 4 1 3 1 5 0 3 1 0 2 1 3 2 4 4 2 3 -1 1 -3 -1 -4 -2 -2 4 -1 4 -3 1 -2 0 -2 -2 -2 -4 -2 4 -4 -1 -2 -1 -5 2 -1 5 1 3 0 2 0 3 1 4 1 1 2 5 0 0 2 1 4 3 1 2 1 4 -1 3 -4 2 -1 3 3 3 3 4 4 -1 2 4 2 2 1 5 1 2 1 1 3 3 0 1 1 0 4 -2 1 -2 1 -5 1 -4 2 -5 1 -7 -1 -4 0 -3 0 -3 2 -4 2 -4 4 -3 3 2 -1 5 -4 6 -2 5 -1 2 2 -2 2 1 3 1 2 3 2 5 -1 3 -3 1 2 2 1 -4 2 -7 2 -3 1 -3 2 -2 0 0 -2 5 -3 -5 0 -3 1 0 1 -3 1 -3 1 -3 1 -2 2 0 2 1 2 1 0 -1 -1 1 0 0 1 -2 1 -1 0 -3 0 -1 0 -2 0 -2 1 4 0 1 0 -4 1 -2 0 -1 1 1 0 -1 2 -2 2 0 -1 -1 0 -1 0 1 1 1 1 0 1 -1 1 -2 2 1 -2 -2 -1 0 -2 -1 1 1 2 -2 -1 2 1 0 3 1 0 0 1 1 3 -2 3 -3 0 -2 2 -2 0 -1 2 -1 1 -3 1 -2 2 -1 2 0 2 0 2 1 2 1 3 0 1 2 3 0 2 0 2 -1 1 -1 1 -2 -1 0 -1 -1 -1 -2 -2 -1 -2 -1 -2 1 -2 -1 -1 -2 -3 -1 0 -3 1 -1 0 -1 -1 -2 -1 -4 0 -2 0 -3 0 -1 1 1 0 0 2 0 1 -1 -1 -1 1 -3 0 -2 -2 -2 0 -3 0 -2 0 -2 1 -3 2 -3 1 -1 2 -1 1 0 2 0 1 1 1 -2 3 0 2 0 4 -1 2 1 1 1 2 0 2 2 2 1 2 1 2 3 0 2 2 2 -1 3 -1 2 0 2 -1 2 -1 0 -2 1 -2 0 -1 2 -1 3 0 3 0 2 -1 1 1 -1 1 -1 2 -1 2 1 1 -1 1 -1 2 0 -1 -1 0 0 1 1 0 0 1 -1 1 0 1 0 1 0 1 -1 1 -1 1 1 1 0 -1 1 1 1 0 0 -1 1 0 0 1 1 -1 1 1 2 0 1 -1 1 0 1 0 1 0 1 0 1 0 1 1 1 1 1 0 1 1 -1 0 0 1 0 1 0 1 -1 1 0 2 1 0 0 2 -1 0 0 1 0 1 -1 1 1 1 1 2 1 1 1 1 1 1 0 1 2 0 1 1 1 -1 1 0 2 -1 1 -1 2 0 0 1 1 0 2 0 1 1 1 1 1 0 3 -2 1 0 0 -1 1 -3 1 -1 2 0 0 -1 3 0 2 -1 1 -1 2 -1 1 0 1 1 -1 1 -2 1 1 1 0 2 -1 1 1 3 1 0 1 -3 -1 -1 0 -2 4 -1 -1 -2 1 0 1 2 2 0 2 1 0 1 3 0 3 0 2 1 2 1 2 -1 0 -1 4 0 3 0 -2 1 1 1 2 0 3 2 0 2 2 0 1 1 2 1 2 2 0 1 1 1 1 1 2 1 3 1 0 -1 3 0 3 1 1 0 2 1 4 2 0 2 1 -1 1 2 1 5 2 1 0 2 -2 2 1 1 5 1 0 3 3 -2 3 1 5 2 2 1 -1 2 4 -1 6 2 4 0 4 2 4 3 3 1 2 0 1 1 1 4 1 2 -1 5 -2 2 -4 4 -2 4 -2 2 -1 0 -1 2 0 6 0 5 -1 2 -1 1 0 4 -3 4 -1 3 -2 1 -1 2 -3 0 -5 1 -2 1 -3 1 -4 3 -2 3 -1 2 1 2 -1 3 -1 1 -2 2 -3 5 -3 2 -2 2 -1 3 -2 1 -1 2 -4 2 -2 -1 -2 1 -2 -2 -2 0 -2 -1 0 1 3 3 0 2 2 1 0 2 -3 4 -5 1 -6 1 -3 -1 1 2 -1 3 1 1 -2 1 -3 1 -3 -2 -1 1 0 3 2 1 2 -1 1 2 -3 1 -3 1 0 4 -1 1 -3 0 -2 2 -1 2 3 2 3 1 -1 2 -4 2 -1 4 -3 1 -1 1 1 3 2 2 -2 0 -2 0 -2 1 -3 1 0 2 -1 1 -4 -1 -3 -2 -4 -2 -1 -2 1 -2 -1 -2 -1 -5 1 -3 4 -2 -5 -1 3 -3 1 -5 3 1 2 -6 -2 -1 -1 4 -2 0 1 -5 1 -5 1 -2 -1 -3 0 -4 2 0 1 -4 2 -5 2 -5 -1 -4 1 -3 0 -3 1 -4 1 -6 1 -6 1 -7 0 -5 -1 -4 -3 -2 0 -1 -6 -3 -6 -3 -2 -2 -1 -3 -2 -4 -3 -6 -3 -6 -1 -1 -1 -2 -3 -2 -2 -2 1 -1 -1 -3 1 -2 2 -2 2 -2 -1 -1 -1 1 -2 -1 1 -1 -1 -3 1 0 1 -2 1 -2 0 -1 1 -1 2 -1 0 -1 1 0 0 -2 1 -1 1 0 1 -2 2 -2 -1 0 0 -2 -1 -3 1 -1 0 -2 -2 -2 -1 -1 0 -1 0 -1 -1 -1 -1 -1 -2 0 0 1 -1 1 -1 0 0 1 1 1 -1 1 -2 0 0 -1 -1 0 -1 0 0 -1 -1 -1 -1 0 -1 0 -1 1 0 -1 -2 0 0 -1 0 -1 -1 -1 -1 0 -1 -1 0 -1 -1 0 0 1 -1 -1 -1 0 0 -1 0 -1 -1 -1 1 0 -1 -1 -2 -1 0 -1 -1 -1 -2 -2 1 0 0 -1 -1 0 -1 1 -1 0 -2 -1 -1 0 -1 -1 -1 0 -2 -1 -2 0 -1 0 -2 -2 -3 -3 -2 -1 -2 -1 -2 1 -2 1 -2 0 -2 -1 -2 0 -3 -2 -2 0 -3 -2 -3 -1 -1 -1 -1 0 -3 -1 -2 -1 -3 -2 -1 -2 -1 -1 1 -1 -1 0 1 -1 0 -1 -1 -2 0 -1 -1 -1 -3 -3 -3 -3 -1 -2 -3 -1 0 -2 -1 -1 -2 -1 -1 -3 -2 0 -1 -1 -2 -2 0 -1 -1 -2 -1 -2 0 -2 -3 -1 -1 0 -1 0 -1 1 1 1 0 3 1 1 2 2 1 1 1 1 1 2 1 0 0 1 2 2 1 3 1 1 1 2 0 1 1 0 2 2 1 1 -2 2 -1 -2 -2 -2 -2 -1 -2 -1 1 -2 -1 -2 -1 -1 -2 -1 -1 0 -1 -1 -1 0 -2 -2 1 0 1 -1 1 -2 -3 -2 -2 -1 -1 -2 -1 -2 -1 -2 -1 -3 -1 -1 -2 -2 -1 0 -1 -1 -1 0 -1 -1 -3 0 -1 -1 0 -1 -3 -3 -3 -5 -1 -1 -2 -3 -1 -2 -1 -2 0 -2 0 -3 -1 -2 2 -3 0 -3 0 -3 0 -4 -1 -2 -1 -2 5 1 1 3 1 -1 -1 -3 -1 -2 -6 -3 -2 -1 -5 -1 -2 -3 0 -2 -3 -1 -1 -3 -4 -2 0 -1 -1 -2 -3 0 -1 -3 -4 -3 -1 -2 -3 -1 -5 0 -3 -1 -7 -3 -2 0 -6 -1 -4 0 -6 -1 -3 -2 -4 1 1 2 -2 0 -3 1 -3 1 -3 1 -1 -2 2 -3 3 -1 -1 -1 -4 2 -2 2 -4 2 2 1 -3 3 -3 1 -3 1 -1 1 -4 2 -1 1 -4 1 -2 0 -3 1 -3 1 -2 1 -5 1 -1 -1 3 -1 3 -1 4 -2 3 0 2 -1 4 -2 1 -1 2 -1 0 -2 2 -2 -4 1 -1 0 -1 1 -2 -2 -1 1 -1 -1 -3 1 -2 0 0 -2 0 -1 -2 -1 -3 1 -3 -2 -2 -1 0 -1 -2 -1 1 -2 2 -2 1 -1 3 -1 2 1 2 -2 2 1 3 -1 -1 -2 -2 0 3 -1 -2 0 -3 0 -1 1 -3 -1 -4 1 -4 -1 -2 -1 -3 -2 4 -1 7 -2 2 0 0 2 6 0 -2 -2 -4 -1 -2 -2 -3 -1 -4 -1 1 -2 6 0 3 -1 1 -2 3 -1 3 0 6 -2 3 1 4 -2 5 1 2 1 1 -1 5 1 5 1 3 -1 6 1 6 1 2 0 4 0 5 0 3 1ZM288 68l2 -2 4 0 0 1 -3 2 -2 -1 -1 0ZM301 37l-4 -2 0 -1 2 0 7 0 5 2 0 1 -3 -1 -3 0 -3 1 -1 0ZM299 69l1 -1 1 0 1 1 -1 1 -1 0 -1 -1ZM259 30l-1 1 -5 0 -3 -1 1 -1 4 -1 3 1 1 1ZM258 22l-1 1 -6 -1 0 -1 6 1 2 0 -1 0ZM250 19l3 1 0 1 -5 0 -2 0 -2 -1 0 -2 4 1 2 0ZM276 32l-5 -1 -8 -1 -1 -1 -1 -2 -3 -1 -6 0 -3 -1 1 -1 6 0 3 1 6 0 3 1 -1 1 4 0 1 1 4 0 5 1 5 -1 6 0 5 0 3 1 1 1 -2 1 -5 1 -4 -1 -8 1 -6 0ZM206 21l4 0 -1 1 -5 1 -5 -1 3 -1 4 0ZM207 19l4 0 -4 1 -5 0 0 -1 4 -1 1 1ZM373 101l-1 2 -2 3 2 -1 2 0 -1 1 2 1 2 -1 3 1 -1 2 2 0 0 2 1 1 -1 3 -2 0 -2 0 1 -3 -1 0 -3 2 -2 0 2 -1 -3 -1 -3 0 -6 0 0 -1 2 -1 -2 -1 3 -1 3 -5 2 -2 2 -1 2 0 -1 1ZM288 60l4 1 3 1 0 1 3 0 2 1 -3 1 -5 -1 -1 -1 -3 1 -5 2 -1 -2 -4 0 3 -1 0 -2 1 -3 3 0 0 1 2 0 1 1ZM304 38l3 -1 6 1 4 2 1 1 5 -1 3 2 8 1 2 2 3 2 -5 2 7 2 4 0 5 3 4 0 0 3 -6 3 -3 -1 -5 -3 -4 0 0 2 3 2 4 1 1 1 2 3 -1 2 -4 -1 -7 -2 4 2 3 2 0 1 -8 -1 -6 -2 -4 -1 1 -1 -4 -2 -5 -1 1 1 -9 0 -3 -1 2 -2 6 0 6 0 -1 -1 1 -2 4 -3 -1 -1 -1 -1 -5 -2 -6 -1 2 0 -3 -2 -3 0 -2 -2 -1 1 -6 1 -11 -1 -6 -1 -5 0 -3 -1 4 -2 -5 0 -1 -3 3 -2 3 -2 8 0 -3 2 3 1 2 -2 8 -1 5 3 0 2 6 -1ZM256 33l7 0 5 0 -4 3 -4 1 -3 2 -3 0 -2 -3 0 -1 2 -2 2 0ZM171 27l6 -3 6 -2 4 1 4 -1 0 2 -2 1 -3 1 -6 1 -4 0 -5 0ZM142 93l3 0 -1 3 2 2 -1 0 -2 -1 -1 -1 -1 -1 -1 -2 0 -1 2 1ZM224 17l5 1 9 1 2 1 1 1 -5 0 -5 -1 -7 0 3 -1 -3 -1 0 -1ZM169 109l-1 1 -5 -1 -1 -2 -3 -1 -3 -1 -1 -2 3 0 2 1 3 0 1 1 1 2 3 1 1 1ZM175 32l5 0 7 0 3 1 3 2 -3 0 -8 2 -3 3 0 1 -8 1 -2 -1 -7 -2 2 -1 2 -2 2 -2 -3 -2 10 0ZM217 27l2 0 3 0 1 2 -2 1 -10 0 -8 2 -4 0 -1 -1 7 -1 -14 0 -4 -1 4 -3 3 0 8 1 6 1 5 1 -4 -3 2 -1 3 0 1 1 2 1ZM220 36l4 1 2 3 1 2 5 2 5 1 0 1 -5 0 2 2 -1 1 -6 -1 -5 -1 -3 1 -6 1 -8 0 -5 0 -2 -1 -4 -1 -2 0 -4 -2 2 0 5 -1 4 0 4 0 -6 -1 -6 0 -5 0 -1 -1 7 -1 -5 0 -5 -1 2 -2 2 -1 8 -2 4 1 -2 1 7 -1 4 2 3 -2 3 1 2 3 2 -1 -2 -3 2 -1 3 1ZM239 37l-4 -2 4 -2 4 1 5 0 1 1 -3 1 4 1 0 3 -5 1 -3 0 -2 -1 -7 -3 6 0ZM220 34l4 0 2 1 -2 2 -5 -2 1 -1ZM245 25l2 1 0 2 -1 2 -5 0 -4 0 0 -2 -5 0 0 -2 4 0 4 -1 4 0 1 0ZM252 13l2 -1 3 0 -1 -1 7 0 4 2 5 0 5 1 2 2 4 1 -5 1 -5 2 -5 0 -7 0 -3 -1 0 -1 3 -1 -6 0 -3 -1 -2 -1 2 -2ZM265 9l5 0 3 0 6 -1 5 -1 3 0 3 1 3 -2 4 0 5 0 9 -1 2 1 9 -1 6 0 7 1 8 0 6 0 5 1 0 1 -7 1 -7 1 -3 0 7 0 -8 2 -4 1 -6 3 -6 0 -2 1 -9 0 4 0 -2 1 3 1 -3 1 -5 1 -1 1 -4 1 0 1 5 0 0 1 -8 1 -8 0 -8 0 -5 0 -5 0 -1 -2 6 -1 -2 -2 2 0 8 1 -4 -2 -5 0 3 -1 5 -1 1 -1 -5 -1 -1 -2 8 0 3 1 4 -1 -6 -1 -11 0 -5 -1 -3 -1 -3 -1 -1 -1ZM314 53l-2 1 -3 0 -1 -2 2 -1 2 -1 3 1 0 1 -1 1ZM251 47l2 1 -2 1 -4 -1 -2 0 -4 -1 2 -1 2 -1 4 0 1 1 1 1ZM346 105l1 0 4 1 3 1 1 1 -2 0 -4 -1 -3 -2ZM348 114l1 1 2 1 3 0 -2 1 -1 0 -3 -1 -1 -1 1 -1ZM74 195l1 0 1 1 0 1 -2 0 -1 1 -1 0 0 -1 0 -1 0 -1 0 -1 1 0 1 1ZM72 193l-1 0 -1 0 0 -1 1 0 1 1ZM70 191l0 1 -2 0 0 -1 2 0ZM66 190l1 1 -1 0 -1 -1 1 0ZM62 188l0 1 -1 0 0 -1 1 0ZM41 74l2 0 0 1 -2 1 -2 -1 -1 -1 3 0ZM80 81l2 0 2 1 -3 2 -3 1 -2 -1 0 -1 3 -1 1 -1ZM25 64l2 0 2 0 2 1 3 0 -3 1 -2 -1 -1 0 -3 0 0 -1ZM963 263l5 2 6 2 2 1 1 2 1 1 5 2 1 2 -3 0 1 2 2 2 2 3 2 0 0 2 2 0 -1 1 3 1 0 1 -2 0 -1 -1 -2 0 -3 -1 -3 -2 -1 -1 -2 -3 -4 -1 -2 1 -2 1 0 2 -2 1 -2 -1 -3 0 -3 -2 -3 -1 0 1 -4 0 1 -2 2 -1 -1 -3 -1 -3 -6 -2 -3 -1 -4 -2 -1 1 -1 0 -1 -1 0 -1 -2 -2 3 -1 2 0 -4 0 -1 -2 -3 -1 -1 -1 4 -1 1 -1 5 1 0 1 1 5 3 2 3 -3 3 -2 3 0 3 1 2 1 3 1ZM998 266l1 1 0 1 -1 1 0 -1 -1 -2 -1 -1 -2 -1 -2 -1 1 -1 1 1 1 1 2 1 1 1ZM994 273l-2 0 -1 1 -2 0 -2 -1 -2 -1 0 -1 3 1 2 0 0 -2 1 2 1 -1 1 -1 2 -1 0 -1 1 -1 1 1 0 2 -1 1 -2 1 0 1ZM1004 271l1 1 2 2 1 1 -1 1 -1 -1 -2 -2 0 -3 0 1ZM915 283l-2 2 -2 1 -1 0 1 -1 1 -2 3 -1 0 -1 3 -1 2 0 1 0 1 0 -1 1 -3 1 -3 1ZM943 276l-1 -3 1 -1 0 -1 1 1 0 2 -1 2ZM886 239l3 -2 1 -3 1 0 2 2 0 1 2 1 3 1 -1 1 -2 0 1 2 -2 1 -2 2 2 3 0 2 3 2 -4 1 -1 2 1 2 -3 2 0 3 -2 5 0 -1 -3 1 -2 -2 -2 0 -1 -1 -4 1 -1 -1 -2 0 -2 0 -1 -4 -1 -1 -2 -3 0 -2 0 -3 2 -2 2 1 3 -1 0 -2 1 -1 4 0 2 -3 2 -2 1 -1 2 -1ZM928 263l3 1 2 3 -3 -2 -3 0 -1 0 -2 0 0 -1 4 -1ZM921 266l-2 0 -1 -1 3 -1 1 1 -1 1ZM924 248l0 2 2 0 0 2 0 2 -2 0 0 2 1 1 -1 1 -1 -2 -1 -4 1 -2 1 -2ZM909 252l3 0 3 -2 1 1 -3 3 -2 0 -3 0 -5 0 -2 0 -1 3 3 2 1 -1 6 -1 0 1 -2 0 -1 2 -2 1 2 4 0 1 3 3 -1 2 -1 1 -1 -1 1 -3 -3 2 -1 -1 1 -1 -2 -2 0 -3 -2 1 0 3 0 5 -2 0 -1 -1 1 -3 -1 -3 -1 0 -1 -2 2 -2 0 -2 1 -4 1 -2 3 -2 2 1 4 0ZM901 286l-4 -2 3 -1 1 1 1 1 0 1 -1 0ZM904 281l2 -1 3 -1 -1 2 -4 1 -4 -1 0 -1 2 0 2 1ZM895 280l2 0 0 1 -3 1 -2 0 -2 0 1 -2 2 0 1 -1 1 1ZM865 274l1 1 6 1 0 -2 6 2 1 2 4 0 4 2 -3 1 -4 -1 -2 0 -3 0 -3 -1 -4 -1 -2 0 -1 0 -6 -1 0 -1 -3 0 2 -3 4 0 2 1 1 0ZM853 258l1 2 1 2 2 0 1 2 0 4 -1 5 -3 0 -2 -3 -4 -2 -2 -2 -2 -3 -1 -2 -3 -4 -2 -3 -1 -2 -1 -2 -3 -2 -1 -3 -3 -2 -3 -3 0 -1 2 0 4 0 3 3 2 2 2 1 3 4 3 0 2 2 2 2 3 2 -2 2 2 1 1 0ZM334 413l1 1 2 3 4 1 4 1 -2 2 -2 0 -2 -1 -1 1 -2 1 -2 0 -2 -1 -2 0 -3 -1 -4 -2 -3 -1 -4 -3 2 0 5 2 4 1 1 -1 1 -2 3 -1 2 0ZM325 201l-2 -1 -2 1 -1 -1 -2 1 -1 -1 0 -1 3 0 2 1 1 -1 -1 -1 0 -1 -2 -1 0 -1 2 0 3 1 0 -1 3 0 1 1 1 0 1 1 1 0 0 1 2 0 1 1 -1 1 -1 0 -2 0 -1 0 -2 0 -1 0 -1 2 -1 0 0 -1ZM821 12l7 -1 6 2 7 3 -1 2 -7 1 -8 -1 -5 -1 -2 -2 -4 -1 7 -2ZM849 17l7 2 -1 1 -17 1 6 -4 2 0 3 0ZM956 27l8 0 11 1 -2 3 -11 -1 -5 1 -6 -2 2 -2 3 0ZM985 29l7 1 -3 1 -5 0 -6 -2 1 0 6 0ZM960 35l2 -1 4 -1 4 2 1 0 -5 0 -6 0ZM675 13l5 0 5 0 1 0 1 0 3 -1 5 1 -2 0 -4 1 -2 0 -1 0 -3 1 -3 -1 1 -1 -6 0ZM701 34l7 -3 -1 -1 7 -2 10 -2 10 0 5 -1 5 -1 3 1 -2 1 -11 2 -9 1 -10 3 -4 3 -5 3 1 2 6 3 -2 0 -10 0 -1 -2 -5 0 -1 -2 3 -1 0 -1 6 -3 -2 0ZM969 94l1 3 0 3 1 3 3 5 -4 -1 -2 4 3 3 0 3 -3 -2 -2 2 0 -2 0 -3 0 -4 0 -2 1 -4 -2 -3 0 -4 3 -1 -1 -2 1 0 1 2ZM1080 40l3 0 4 1 0 1 -3 0 -4 1 -3 0 -1 -1 4 -2ZM303 175l1 -1 2 0 1 1 -4 1 0 -1ZM307 174l2 1 -1 2 0 -2 -1 -1ZM305 179l1 0 1 3 0 2 -1 -2 -1 -1 0 -2ZM356 411l4 -2 3 1 1 -2 3 2 -1 1 -4 1 -2 -1 -2 1 -2 -1ZM585 16l2 -1 4 0 4 1 10 2 -8 1 -2 3 -2 0 -2 3 -3 0 -7 -2 3 -1 -4 -1 -6 -3 -3 -2 9 -1 1 1 4 0ZM622 15l-4 1 -9 1 -9 -1 0 -1 -5 0 -3 -1 9 -1 5 1 3 -1 7 1 6 1ZM614 21l-7 2 -5 -1 2 -1 -2 -1 7 0 1 1 4 0ZM400 7l10 -2 10 0 4 -1 11 0 24 0 18 3 -5 1 -12 0 -16 0 2 1 10 0 9 1 6 -1 3 1 -4 2 8 -2 15 -1 9 1 1 1 -12 2 -2 1 -9 0 7 1 -4 2 -2 2 0 3 4 2 -5 0 -5 1 5 2 1 2 -3 1 4 2 -7 0 4 2 -1 1 -5 0 -4 0 4 2 0 1 -6 -1 -1 1 4 1 4 2 1 2 -6 1 -2 -2 -4 -1 1 2 -3 1 8 0 4 1 -8 2 -8 3 -9 1 -3 0 -3 1 -5 3 -6 2 -2 0 -4 1 -4 1 -3 1 0 3 -2 2 -4 2 1 2 -2 3 -1 3 -4 0 -5 -3 -6 0 -3 -1 -2 -3 -5 -4 -1 -2 -1 -3 -4 -2 1 -3 -2 -1 3 -3 5 -1 1 -1 0 -3 -3 1 -2 1 -2 0 -4 -1 0 -2 1 -1 3 -1 6 1 -5 -2 -3 -1 -3 1 -3 -1 4 -3 -2 -1 -2 -2 -4 -3 -4 -1 0 -2 -8 -1 -6 -1 -8 1 -8 0 -3 -1 -5 -2 8 -1 6 0 -13 -1 -7 -1 1 -1 11 -2 11 -1 1 -1 -8 -1 3 -2 10 -2 4 0 -1 -1 7 -1 9 -1 10 0 3 1 8 -1 7 1 4 0 6 1 -7 -2 1 -1ZM747 401l2 1 3 0 0 1 -1 1 -5 0 0 -1 1 -2ZM566 127l2 -1 1 3 -1 2 -2 -1 0 -2 0 -1ZM341 199l2 1 -1 1 -2 0 -2 0 0 -1 1 -1 2 0ZM307 200l2 0 2 1 -2 0 -1 1 -1 -1 -2 -1 2 -1 0 1ZM293 185l3 1 2 0 3 1 1 1 3 -1 1 1 3 2 1 1 1 0 2 1 0 1 2 0 2 1 0 1 -2 0 -2 0 -2 0 -4 0 2 -1 -1 -1 -2 0 -1 -1 -1 -2 -2 0 -3 0 -1 -1 -3 -1 -2 0 2 -1 -3 0 -2 1 -2 1 -2 1 -1 -1 2 -1 0 -1 2 0 1 -1 2 0 1 -1ZM689 292l0 2 1 2 1 3 0 2 0 1 0 1 -1 -2 -1 1 1 2 -1 2 -1 0 0 3 -1 3 -1 4 -2 6 -1 4 -2 4 -2 1 -3 1 -2 -1 -2 -1 -1 -2 0 -2 -1 -3 0 -2 0 -2 2 -1 0 -1 1 -2 0 -2 0 -1 -1 -2 0 -3 1 -1 0 -2 2 0 2 -1 1 -1 1 0 2 -1 2 -2 1 -2 0 -1 1 0 2 -2 0 -2 1 -1 1 1ZM1042 303l2 1 -1 1 -1 -2ZM1040 302l0 -1 0 -2 1 1 1 2 -1 0 -1 0ZM619 149l-1 1 -4 0 -3 -1 0 -1 2 1 2 0 2 0 2 0ZM521 93l1 3 -2 2 -6 2 -4 0 2 -4 -1 -3 4 -2 2 -1 3 -1 3 2 -2 2ZM1037 318l3 2 1 1 -1 1 -1 -1 -3 -1 -2 -2 -1 -2 -1 -1 1 0 2 1 1 1 1 1ZM1026 286l1 1 -2 0 -1 -1 2 0ZM1025 284l-3 -2 0 -2 1 0 1 2 1 2ZM1023 285l-2 0 -1 -1 -1 0 0 -1 2 0 1 1 1 1ZM1019 279l1 1 0 1 -3 -2 -1 -1 -1 -1 1 1 3 1ZM1011 276l2 1 -1 0 -1 0 -2 -2 1 0 1 1ZM1071 375l-1 2 -2 2 -2 1 -1 -1 -1 0 2 -3 -1 -1 -4 -1 1 -2 2 -1 0 -2 0 -2 -1 -2 -1 -2 -3 -2 -1 -2 1 -1 2 2 2 1 1 2 2 4 0 -2 1 0 1 3 2 1 2 0 2 -1 2 0 -1 3 -1 2 -2 -1 -1 1 0 2ZM1049 386l3 -2 1 -1 2 -3 1 0 0 -2 2 -2 1 2 1 1 2 -1 1 1 0 1 -1 2 -2 2 -2 1 1 2 -2 0 -3 1 0 2 -2 3 -3 1 -1 1 -3 0 -2 -1 -3 0 0 -1 1 -3 4 -3 2 0 2 -1ZM983 377l2 1 0 3 -1 1 0 3 -1 -1 -2 2 -1 0 -2 0 -2 -3 0 -2 -2 -3 0 -1 2 0 3 1 2 0 2 -1ZM918 352l-3 1 -2 1 -1 1 -1 2 -3 0 -1 0 -3 -1 -2 1 -2 0 -2 2 -1 -1 -1 1 -2 1 -2 0 -2 0 -3 -2 -2 0 0 -2 2 -1 0 -1 0 -2 0 -2 -2 -3 0 -2 0 -2 -1 -2 -1 -2 -1 -2 -2 -2 0 -2 1 2 -1 -3 2 1 1 1 0 -2 -2 -2 0 -1 -1 -1 1 -2 1 -2 -1 -2 1 -2 1 3 1 -3 2 -1 2 -1 2 -1 1 0 1 0 3 -1 2 0 0 -1 1 0 1 0 4 -1 1 -1 1 -2 2 -1 0 -2 0 -1 2 -3 1 3 2 -1 -1 -1 0 -2 2 1 0 -2 2 -2 1 -1 1 0 0 -1 1 0 0 -1 2 0 1 -1 2 2 2 2 2 0 2 0 -1 -2 2 -2 1 -1 0 -1 1 -1 2 -1 1 0 3 -1 0 -1 -3 -1 2 -1 2 1 2 1 2 1 1 0 2 1 2 -1 1 0 2 1 -1 2 -1 1 -1 0 0 1 -1 2 -1 1 0 1 3 2 2 1 2 1 2 1 1 0 1 1 1 1 3 1 2 -1 0 -2 1 -1 0 -1 1 -3 0 -1 0 -1 0 -2 0 -2 1 -1 -1 -1 1 -1 0 -2 0 -1 2 -1 0 1 1 2 0 1 0 1 2 2 0 1 0 1 1 3 2 -1 1 1 1 1 0 1 0 3 1 1 1 1 0 2 0 2 1 2 3 1 3 2 2 1 -1 1 2 2 1 3 1 -1 1 2 1 -1 1 3 2 2 1 1 3 3 0 2 0 2 0 2 2 2 0 3 -1 1 -1 3 0 2 0 2 -2 3 -2 1 -1 2 -1 2 -1 3 -1 1 -1 2 0 2 0 1 -2 1 -3 0 -3 2 -1 1 -2 1 -3 -1 -1 -1 0 -1 -2 0 -2 2 -3 0 -1 -1 -2 0 -3 -1 -2 -2 -1 -2 0 -2 -2 -1 -3 0 1 -2 0 -2 -2 2 -3 1 2 -2 1 -2 1 -1 -1 -2 -2 2 -2 1 -1 3 -2 -2 0 -1 -2 -2 -2 -1 1 -1 -4 -2 -2 0 -3 -2 -5 1 -4 1 -4 1 -3 0ZM785 232l0 4 -1 0 -3 1 -1 -2 -1 -5 1 -4 3 1 1 2 1 3ZM868 200l-2 -1 0 -2 1 -1 4 -1 1 0 1 1 -1 1 -1 2 -3 1ZM905 182l-1 5 -2 2 -1 -2 -1 -3 2 -3 2 -2 2 1 -1 2ZM584 141l3 -1 -2 3 1 1 -1 1 -2 -1 -2 0 -4 -2 1 -1 3 0 3 0ZM566 132l2 -1 1 2 0 4 -1 0 -2 1 -1 -1 0 -3 -1 -2 2 0ZM577 87l1 1 -2 3 -3 -2 0 -1 4 -1ZM531 95l0 -2 -2 -2 -4 0 0 -1 1 -2 -1 0 -2 1 0 -3 -1 -1 1 -3 2 -3 2 0 4 0 -3 3 3 0 3 0 -1 2 -2 3 3 0 0 1 3 3 2 1 2 3 0 1 4 1 0 2 -2 1 1 1 -2 2 -4 0 -5 1 -2 -1 -2 1 -3 0 -2 1 -1 0 4 -4 3 0 -5 -1 -1 -1 3 -1 -1 -2 0 -1 5 0ZM496 56l0 2 3 2 -4 2 -8 2 -3 1 -4 -1 -8 -1 3 -1 -7 -2 5 0 0 -1 -6 -1 2 -2 5 0 4 2 5 -2 4 1 4 -2 5 1ZM903 217l-2 -2 3 0 1 1 -1 2 -1 -1ZM908 225l1 -1 0 -2 1 0 0 2 2 -3 0 3 -1 1 -1 2 -1 1 -2 -2 1 -1ZM919 230l0 2 1 1 -1 3 -2 -3 -1 2 1 2 -1 1 -3 -1 -1 -3 1 -1 -2 -2 -1 2 -2 0 -2 1 0 -1 1 -2 2 -1 1 -1 2 1 2 -1 0 -1 2 0 0 -2 3 1 0 2 0 1ZM896 227l-4 3 1 -2 2 -2 2 -2 2 -3 0 2 -2 2 -1 2ZM907 200l0 2 1 2 -1 2 -2 1 0 3 0 2 2 0 1 0 4 2 0 1 1 1 -1 1 -2 -1 -1 -2 -1 1 -2 -1 -3 0 -1 -1 0 -1 1 -1 -1 0 0 1 -2 -2 0 -1 0 -3 1 1 0 -5 1 -3 2 0 2 1 1 0ZM906 221l0 -2 1 1 2 0 0 2 -1 1 -2 1 0 -2 0 -1ZM917 219l0 3 -2 -1 0 1 1 2 -2 1 0 -3 -1 0 0 -1 2 0 0 -1 -2 -3 3 0 1 2ZM966 137l-3 3 0 4 -1 2 0 1 -1 3 -4 1 -5 0 -5 4 -2 -2 0 -2 -5 1 -4 1 -3 0 3 3 -2 5 -2 1 -1 -1 0 -3 -2 -1 -1 -2 3 -1 2 -2 3 -1 2 -2 6 -1 3 0 3 -5 2 2 5 -3 1 -2 2 -3 0 -4 1 -2 3 0 2 4 0 2ZM974 123l2 -1 1 3 -5 1 -2 3 -5 -2 -2 3 -3 0 -1 -3 2 -2 3 0 1 -4 1 -3 3 3 3 1 2 1ZM937 155l2 -2 1 0 2 -1 2 1 0 1 -1 1 -2 -1 -1 1 -1 2 -2 -1 0 -1ZM638 150l1 -1 2 0 3 -1 -2 1 0 1 -3 1 -2 0 0 -1 1 0ZM355 223l2 -1 0 3 -2 0 -1 0 1 -1 0 -1Z"/><g id="pins"></g></svg>
 <div class="bar" id="remote"></div>
 </section><aside><strong id="status" aria-live="polite"></strong><div id="list"></div></aside></main>
 <footer><details open><summary>How to read this map</summary>
+<p>Green squares represent consulting and implementation profiles selected from the <a href="https://www.snowflake.com/en/why-snowflake/partners/all-partners/">Snowflake Partner Directory</a>. Positions approximate the listed headquarters country or territory. They do not identify offices, delivery centres or markets served. Nearby entries can be grouped across borders. Select a location to isolate it.</p>
+<p>This sample is based on public service descriptions and partner names. It excludes many providers and counts separate regional profiles individually. Tiers follow profile headings. SnowPro figures are reported certifications, may cover multiple offices and should not be summed as local staff. Missing figures are omitted. Open a result for the source profile.</p>
 Blue circles show <a href="https://usergroups.snowflake.com/">Snowflake directory</a> locations. Germany, Poland and Bucharest use approximate positions. Amber diamonds indicate a regional audience for a forum, Slack community or publishing platform with Snowflake content. They do not measure membership or activity. SnowVillage appears in both layers. Global forums and special interest groups have no geographic pin. Numbers count nearby entries of the same type. The online inventory includes 15 discussion links and 10 reading resources. Some open a representative thread or article. Regional markers reflect editorial context. Choose Online resources to search by language alone. Simplified and Traditional Chinese have separate filters. Basemap from Natural Earth via <a href="https://github.com/topojson/world-atlas">world-atlas</a>.</details></footer>
 <script>
 const chapters=[["Atlanta", "United States", "Atlanta", 33.749, -84.388, "https://usergroups.snowflake.com/atlanta/", "Chapter", "North America"],
@@ -138,10 +156,273 @@ const forums=[
 ["triggo.ai","Brazil","Portuguese",-12,-51,"https://triggoai.medium.com/quanto-custa-o-snowflake-a886582654d0","Forum","Snowflake costs article"],
 ["Data Engineering Latam","Global","Spanish",null,null,"https://medium.com/%40dataengineeringlatam/creando-mi-primera-base-de-datos-en-snowflake-52da004e1483","Forum","Database tutorial article"],
 ["Entwickler.de","Germany","German",51,10,"https://entwickler.de/datenbanken/interview-mit-torsten-grabs","Forum","Snowflake interview article"]];
-const all=chapters.concat(forums), $=id=>document.getElementById(id);
-let mode='All',zoom=1,x=540,y=225,selection=null;
-const buttons=['All','Chapter','Forum','Interest'];
-$('filters').innerHTML=buttons.map((m,i)=>'<button><i class="'+m+'" '+(i?'':'style="display:none"')+'></i>'+['All','Chapters','Online resources','Special interests'][i]+'</button>').join('')+'<input id="query" aria-label="Search" placeholder="Search city, group or language"><select aria-label="Country" id="country"><option value="">All locations</option></select><button id="clear">Clear</button>';
+// Approximate reference points only. Each profile uses the HQ field from Snowflake.
+const centres={"Australia": [-25, 134], "Austria": [47.6, 14], "Belgium": [50.6, 4.6], "Brazil": [-12, -51], "Bulgaria": [42.7, 25.5], "Canada": [56, -106], "Chile": [-32, -71], "Colombia": [4, -73], "Denmark": [56, 10], "Finland": [64, 26], "France": [46.5, 2], "Germany": [51, 10], "Hong Kong": [22.3, 114.2], "Hungary": [47, 19.5], "India": [22, 79], "Indonesia": [-2, 118], "Ireland": [53, -8], "Israel": [31.5, 35], "Italy": [42.8, 12.5], "Japan": [36, 138], "Kenya": [0.3, 38], "Malaysia": [4, 102], "Mexico": [23, -102], "Netherlands": [52, 5.5], "New Zealand": [-41, 174], "Norway": [62, 10], "Philippines": [12, 122], "Poland": [52, 19], "Romania": [46, 25], "Saudi Arabia": [24, 45], "Singapore": [1.35, 103.8], "South Africa": [-29, 24], "South Korea": [36, 128], "Spain": [40, -4], "Sweden": [62, 16], "Switzerland": [46.8, 8.2], "Thailand": [15, 101], "United Arab Emirates": [24, 54], "United Kingdom": [54, -2], "United States": [39, -98], "Uruguay": [-33, -56]};
+// Name, HQ, directory tier, SnowPro Core, Advanced, Snowflake profile slug. Null means unavailable.
+const profiles=[["6Gorillas B.V","Netherlands","Select",2,null,"tenzinger"],
+["8Insights Consulting LLC","United Arab Emirates","Elite",7,null,"8insights"],
+["accantec consulting GmbH","Germany","Select",7,null,"accantec-consulting-gmbh"],
+["Accordion Partners","United States","Select",18,4,"accordion-partners"],
+["ADE Insights Oy","Finland","Select",null,null,"ade-insights-oy"],
+["Advant S.r.l.","Italy","Select",2,null,"advant-srl"],
+["Agentfaktory AI Services Ltd","United Arab Emirates","Select",3,null,"agentfaktory-ai-services-ltd"],
+["agileDSS","Canada","Select",3,null,"agiledss"],
+["Aimpoint Digital UK Limited","United Kingdom","Elite",55,8,"aimpoint-digital-uk-limited"],
+["Akkodis Australia Consulting Pty Ltd","Australia","Select",1,null,"akkodis"],
+["Alithya","Canada","Select",4,null,"alithya"],
+["Altia Consultores SA","Spain","Select",10,null,"altia-consultores-sa"],
+["Altis Consulting, ANZ","Australia","Elite",20,1,"altis-consulting-anz"],
+["AMAYAS CONSULTING","France","Premier",5,1,"amayas-consulting"],
+["Analytics8","United States","Select",4132,397,"analytics8"],
+["Appomax Co., Ltd.","Thailand","Select",1,null,"appomax-co-ltd"],
+["Archetype Consulting","United States","Elite",30,1,"archetype"],
+["areto consulting GmbH","Germany","Elite",10,1,"areto"],
+["Argusa SA","Switzerland","Select",9,null,"argusa-sa"],
+["Artefact","France","Premier",4,null,"artefact"],
+["ASSIST DIGITAL S.P.A.","Italy","Select",2,null,"assist-digital"],
+["Atos International S.A.S.","France","Premier",93,12,"eviden-international-france-sas"],
+["Atrium","United States","Elite",107,7,"atrium"],
+["Automat-it","Israel","Select",1,null,"automat-it"],
+["Axxsys Consulting","United Kingdom","Select",2,null,"axxsys-consulting"],
+["B EYE","Bulgaria","Select",3,null,"b-eye"],
+["BBI Consultancy","United Arab Emirates","Select",2,null,"bbi-consultancy"],
+["BBTG B.V.","Netherlands","Elite",23,1,"navara-consulting-services-bv"],
+["Beinex Consulting","United Arab Emirates","Premier",25,5,"beinex-consulting"],
+["Beyond Key","India","Select",1,null,"beyond-key"],
+["BI4YOU","France","Select",5,1,"bi4you"],
+["Billigence APAC","Australia","Elite",53,8,"billigence"],
+["Biztory","Belgium","Premier",12,3,"biztory"],
+["BluePi Consulting Pvt Ltd","India","Premier",9,null,"bluepi-consulting-pvt-ltd"],
+["Bouvet ASA","Norway","Select",2,null,"bouvet-asa"],
+["BPX S.A.","Poland","Select",null,null,"bpx-sa"],
+["Brainridge consulting Inc","Canada","Select",1,null,"brainridge-consulting-inc"],
+["Business Engineering Corporation.","Japan","Select",3,1,"business-engineering-corporation"],
+["CACI Limited","United Kingdom","Select",21,null,"caci-limited"],
+["Cadeon Inc.","Canada","Select",1,null,"cadeon-inc"],
+["Calibrate Consulting","United Kingdom","Select",5,null,"calibrate-consulting"],
+["CAMELOT Management Consultants AG","Germany","Select",null,null,"camelot-management-consultants-ag"],
+["Canon IT Solutions Inc.","Japan","Select",10,2,"canon-it-solutions-inc"],
+["CAPGEMINI","France","Elite",1829,101,"capgemini"],
+["Capgemini España S.L.","Spain","Select",1644,59,"capgemini-espaa-sl"],
+["Cegeka Groep NV","Belgium","Premier",23,1,"cegeka-nv"],
+["Centro para la Innovación y el Conocimiento Tecnológico SA de CV","Mexico","Select",3,null,"centro-para-la-innovacin-y-el-conocimiento-tecnolgico-sa-de-cv"],
+["Chebelo Pele Project Management Services","United Arab Emirates","Select",null,null,"chebelo-pele-project-management-services"],
+["cimt services AG","Germany","Select",3,null,"cimt-services-ag"],
+["Circini Limited","New Zealand","Select",3,1,"circini-limited"],
+["Cittabase Solutions Incorporated","Canada","Premier",12,1,"cittabase-solutions-incorporated"],
+["Claroda","United States","Select",29,null,"claroda"],
+["Classmethod","Japan","Premier",33,8,"classmethod"],
+["Claudy Consulting GmbH","Switzerland","Select",5,1,"claudy-consulting-gmbh"],
+["Clearview Management FZCO","United Arab Emirates","Select",1,null,"clearview-management-fzco"],
+["Cloud Headway","Israel","Select",2,null,"cloud-headway"],
+["CloudHive","United States","Select",1,null,"cloudhive"],
+["Coastal","United States","Premier",38,1,"coastal"],
+["Codex Consulting","Canada","Select",3,null,"codex-consulting"],
+["Cognizant Technology Solutions US Corp","United States","Elite",1676,68,"cognizant"],
+["Comunet PTY Ltd","Australia","Select",null,null,"comunet-pty-ltd"],
+["Confexx Consulting GmbH","Germany","Select",9,null,"confexx-consulting"],
+["D&I Integrators Inc.","Canada","Elite",12,1,"di-integrators-inc"],
+["Daiwa Institute of Research Ltd.","Japan","Select",2,1,"daiwa-institute-of-research-ltd"],
+["Data Army Pty Ltd","Australia","Select",2,null,"data-army"],
+["Data Domain","New Zealand","Premier",5,2,"data-domain"],
+["Data Guild Ltd","Israel","Select",1,null,"data-guild-ltd"],
+["Data Solutions Consulting Inc.","Canada","Select",2,null,"data-solutions-consulting-inc"],
+["DataArt Solutions Inc.","United States","Elite",37,2,"dataart"],
+["Database Consulting","Poland","Select",1,null,"database-consulting"],
+["DataChef","Netherlands","Select",2,null,"datachef-foundersbuddy-bv"],
+["dataengine","New Zealand","Premier",6,null,"data-engine"],
+["Datain","Saudi Arabia","Premier",6,null,"datain"],
+["Datalab Solutions (Pty) Ltd","South Africa","Elite",14,null,"datalab-solutions-pty-ltd"],
+["DATASCIENCE Middle East","United Arab Emirates","Select",2,null,"datascience-middle-east"],
+["DataSense","Belgium","Select",1,null,"datasense"],
+["Datashift NV","Belgium","Select",null,null,"datashift-nv"],
+["Datateam Consulting SA de CV","Mexico","Select",1,null,"datateam-consulting-sa-de-cv"],
+["Datumo","Poland","Select",1,null,"datumo"],
+["dcube","France","Select",1,null,"dcube"],
+["DECIDEOM","France","Elite",11,1,"decideom"],
+["DecisionTree Analytics & Services Pvt. Ltd.","India","Select",10,null,"decisiontree-analytics--services-pvt-ltd"],
+["Deloitte Consulting and Technologies Ltd","Israel","Elite",1270,102,"visionbi"],
+["DENTSU SOKEN INC.","Japan","Select",12,3,"dentsu-soken-inc"],
+["Devoteam Drago S.A.U","Spain","Select",162,12,"devoteam-drago-sau"],
+["Diacto Technologies Private Limited","India","Select",2,null,"diacto-technologies-private-limited"],
+["Digia Oyj","Finland","Select",null,null,"digia"],
+["eBiz Consulting GmbH","Germany","Select",3,null,"ebiz-consulting-gmbh"],
+["ECLOUDVALLEY TECHNOLOGY PTE LTD","Singapore","Select",3,null,"ecloudvalley-technology-pte-ltd"],
+["ELAD DATA","Israel","Select",2,null,"elad-data"],
+["Elait Limited","United Kingdom","Select",15,2,"elait-limited"],
+["ELCA Informatique SA","Switzerland","Select",1,null,"elca-informatique"],
+["Equal Experts UK Ltd","United Kingdom","Select",6,null,"equal-experts-uk-ltd"],
+["Eraneos","Germany","Premier",8,3,"eraneos"],
+["Evolution Analytics, LLC","United States","Premier",11,3,"evolution-analytics-llc"],
+["Experis AS","Norway","Premier",4,1,"experis-as"],
+["Extractta","Brazil","Select",null,null,"extractta"],
+["Exture Inc.","Japan","Premier",7,1,"exture-inc"],
+["Fincons SPA","Italy","Select",9,null,"fincons-spa"],
+["FIRN Analytics Ltd","New Zealand","Premier",11,6,"firn-analytics-ltd"],
+["Flock Consulting Limited","New Zealand","Select",1,null,"flock-consulting-limited"],
+["FLYWHEEL Inc.","Japan","Select",1,null,"flywheel-inc"],
+["fulfillments Ltd.","Japan","Select",null,null,"fulfillments-ltd"],
+["G. MANAGEMENT SOLUCIONES GLOBALES MEXICO","Mexico","Select",1,null,"g-management-soluciones-globales-mexico"],
+["Go Digital Technology Consulting","India","Select",4,2,"go-digital-technology-consulting"],
+["Green Leaf Consulting Group","United States","Select",3,null,"green-leaf-consulting-group"],
+["HippoLine","Netherlands","Select",1,null,"hippoline"],
+["Horsa Insight s.r.l.","Italy","Select",2,null,"horsa-insight-srl"],
+["Huron Consulting","United States","Premier",13,2,"huron-consulting"],
+["ICONSULTING SPA","Italy","Select",3,null,"iconsulting"],
+["ilionx Group B.V.","Netherlands","Elite",23,1,"ilionx-group-bv"],
+["IN516HT TECHNOLOGIES CO. L.L.C","United Arab Emirates","Elite",58,7,"in516ht"],
+["Incentro","Netherlands","Select",2,null,"incentro"],
+["INFOMOTION GMBH","Germany","Elite",62,4,"infomotion"],
+["Infosys","India","Elite",518,19,"infosys"],
+["Infystrat IT Consultancy LLC","United Arab Emirates","Select",1,null,"infystrat-software-services-uk-ltd"],
+["Innovior","Australia","Select",5,null,"innovior"],
+["INTEGRATION DATA SYSTEMS SRL","Romania","Select",4,1,"integration-data-systems-srl"],
+["Inteliment Consulting Australia Pty Ltd","Australia","Select",2,null,"inteliment-consulting-australia-pty-ltd"],
+["Intelli5 INC","Canada","Select",1,null,"intelli5-inc"],
+["iNTELLiNEXUS (Pty) Ltd","South Africa","Premier",null,null,"intellinexus-pty-ltd"],
+["Intellinexus Limited","Ireland","Premier",24,3,"intellinexus-limited"],
+["Interago AS","Norway","Premier",null,null,"interago-as"],
+["INTERMEDIA","Uruguay","Select",5,null,"intermedia"],
+["InterWorks APAC","Australia","Premier",44,5,"interworks-apac"],
+["InterWorks Europe Limited","United Kingdom","Premier",44,5,"interworks-europe-limited"],
+["Ippon Technologies","France","Premier",18,2,"ippon-technologies"],
+["IT ERA","Mexico","Select",1,null,"it-era"],
+["iZeno Sdn Bhd","Malaysia","Select",4,1,"izeno-sdn-bhd"],
+["JAKALA FRANCE SAS","France","Premier",5,null,"jakala-france-sas"],
+["Japan Business Systems, Inc.","Japan","Select",22,7,"japan-business-systems-inc"],
+["Jarvis Consulting Group","Canada","Select",3,null,"jarvis-consulting-group"],
+["Kadenza (a Axians company)","Netherlands","Select",2,1,"kadenza-a-axians-company"],
+["KAITO INSIGHT OY","Finland","Elite",2,29,"kaito-insight-oy"],
+["KEEN BEST TECHNOLOGY LIMITED","Hong Kong","Select",4,null,"keen-best-technology-limited"],
+["KEYRUS","France","Elite",25,2,"keyrus"],
+["Keyrus - Canada","Canada","Premier",2,null,"keyrus---canada"],
+["Keyrus Brasil Serviços de Informatica Ltda.","Brazil","Premier",5,null,"keyrus-brasil-servios-de-informatica-ltda"],
+["Keyrus Limited","Hong Kong","Select",3,null,"keyrus-limited"],
+["KPC (Key Performance Consulting)","France","Elite",46,9,"kpc-key-performance-consulting"],
+["KPMG","Canada","Premier",103,4,"kpmg-canada"],
+["KPMG Advisory S.p.A.","Italy","Select",103,4,"kpmg-advisory-spa"],
+["KPMG LLP","United States","Premier",103,4,"kpmg-llp"],
+["Kubrick Group","United Kingdom","Elite",21,3,"kubrick-group"],
+["Larochelle Groupe Conseil","Canada","Select",8,null,"larochelle-groupe-conseil"],
+["LEAP CPH Consulting ApS","Denmark","Elite",7,1,"leap-cph-consulting-aps"],
+["LEHMANN + PIONEERS DIGITAL GMBH","Germany","Premier",32,2,"lehmann-pioneers-digital-gmbh"],
+["LineUP7","France","Select",null,null,"lineup7"],
+["Lingaro Sp. z o.o.","Poland","Select",19,3,"lingaro-sp-z-oo"],
+["MADATA IT","Mexico","Select",1,null,"madata-it"],
+["Malam Team","Israel","Select",null,null,"malam-team"],
+["Mantel","Australia","Elite",45,7,"mantel-group"],
+["MAS ANALYTICS CONSULTING SPA","Chile","Select",null,null,"mas-analytics-consulting-spa"],
+["MasterWorks","Saudi Arabia","Premier",5,null,"masterworks"],
+["Mena tech AI LLC","United Arab Emirates","Select",2,null,"mena-tech-ai-llc"],
+["Meta Consulting Hungary","Hungary","Select",6,null,"meta-consulting-hungary"],
+["Minerva Partners Pty Limited","Australia","Select",7,null,"minerva-partners"],
+["Montage Business Intelligence Limited","New Zealand","Select",1,null,"montage-business-intelligence-limited"],
+["N-iX Poland Sp.z.o.o","Poland","Elite",20,null,"n-ix"],
+["NDS","South Korea","Select",36,1,"nds"],
+["NEXT DECISION","France","Premier",7,2,"next-decision"],
+["Nfq Advisory Services","Spain","Select",1,null,"nfoque-advisory-services-sl"],
+["Nice Software Solutions Pvt Ltd","India","Select",4,null,"nice-software-solutions-pvt-ltd"],
+["Nihilent Ltd.","India","Select",13,null,"nihilent-ltd"],
+["Nomura Research Institute, Ltd.","Japan","Select",31,2,"nomura-research-institute-ltd"],
+["NTT DATA BUSINESS SOLUTIONS SINGAPORE PTE. LTD","Singapore","Elite",159,15,"ntt-data-business-solutions-singapore-pte-ltd"],
+["NTT DATA Italia S.p.A.","Italy","Select",160,15,"ntt"],
+["NTT DATA JAPAN CORPORATION","Japan","Elite",86,16,"ntt-data-japan-corporation"],
+["NTT DATA Philippines, Inc.","Philippines","Elite",147,16,"ntt-data-philippines-inc"],
+["NTT Data Spain, S.L.U.","Spain","Select",148,16,"ntt-data-spain"],
+["Ollion Pte Ltd.","Singapore","Select",17,null,"ollion-pte-ltd"],
+["ONE B.I DATA LTD.","Israel","Select",1,null,"one-bi-data-ltd"],
+["onepoint SAS","France","Premier",9,null,"onepoint-sas"],
+["Paltech Consulting Private Limited","India","Select",17,1,"paltech-consulting-private-limited"],
+["PBT Technology Services (Pty) Ltd","South Africa","Select",1,null,"pbt-technology-services-pty-ltd"],
+["PERAISON LTD","United Kingdom","Select",2,null,"peraison-ltd"],
+["Perficient Inc.","United States","Elite",126,5,"perficient"],
+["Pivot Analytics","Australia","Select",4,null,"harper-stone-trading-as-pivot-analytics"],
+["Plain Concepts, S.L.U.","Spain","Select",1,null,"plain-concepts-slu"],
+["Power Solutions, Ltd.","Japan","Select",5,1,"power-solutions-ltd"],
+["Practiv Australia Pty Ltd","Australia","Elite",17,2,"practiv-australia-pty-ltd"],
+["Project X Ltd","Canada","Select",2,null,"project-x-ltd"],
+["PT Berca Hardayaperkasa","Indonesia","Premier",5,null,"pt-berca-hardayaperkasa"],
+["Quantyca spa","Italy","Select",5,null,"quantyca-spa"],
+["Quark Technologies","Romania","Select",1,null,"quark-technologies"],
+["Rama Digital Solutions OPC Pvt. Ltd.","India","Select",null,null,"rama-digital-solutions-opc-pvt-ltd"],
+["Random Forest","Sweden","Select",3,null,"random-forest"],
+["Rapyder Cloud Solutions Private Limited","India","Premier",8,null,"rapyder-cloud-solutions-private-limited"],
+["Recordly Oy","Finland","Elite",7,1,"recordly-oy"],
+["RITS Professional Services","Poland","Select",2,null,"rits-professional-services"],
+["RONNABYTE Inc.","Japan","Elite",68,8,"datum-studio-co-ltd"],
+["SaasWorx Consulting Pvt Ltd","India","Premier",4,null,"saasworx-consulting-pvt-ltd"],
+["ScaleTech Platforms","Austria","Select",6,2,"scaletech-platforms"],
+["SDG Consulting (EMEA) Consolidated","Spain","Elite",59,6,"sdg-group"],
+["SDG Gulf FZ LLC","United Arab Emirates","Elite",59,6,"sdg-gulf-fz-llc"],
+["SEIDOR ANALYTICS MEXICO SA DE CV","Mexico","Elite",null,null,"seidor-analytics-mexico-sa-de-cv"],
+["Seidor Consulting SL","Spain","Select",8,1,"seidor-consulting-sl"],
+["Seven Peaks Software Ltd","Thailand","Select",4,null,"seven-peaks-software-ltd"],
+["SHINRAI TECHNOLOGIES LIMITED","Kenya","Select",6,1,"shinrai-technologies-limited"],
+["Sigma Software Inc.","United States","Select",17,null,"sigma-software-inc"],
+["Slalom Australia & New Zealand","Australia","Elite",167,23,"slalom-australia--new-zealand"],
+["Slalom Canada LLP","Canada","Elite",167,23,"slalom-canada-llp"],
+["Slalom UK","United Kingdom","Select",167,23,"slalom-uk"],
+["Slalom, LLC.","United States","Elite",167,23,"slalom-llc"],
+["Slipstream Consulting PTY LTD","South Africa","Select",10,3,"slipstream-consulting-pty-ltd"],
+["Snap Analytics","United Kingdom","Premier",67,1,"snap-analytics"],
+["Snappymob","Malaysia","Select",1,null,"snappymob"],
+["Snowstack Inc.","United States","Select",4,null,"snowstack-inc"],
+["Solita Oy","Finland","Elite",25,1,"solita"],
+["Sollers Consulting Information Technology Limited","United Kingdom","Select",1,null,"sollers-consulting-information-technology-limited"],
+["Solution BI","France","Elite",57,null,"solution-bi"],
+["Solution I.A. Canada Inc.","Canada","Premier",9,2,"solution-ia-canada-inc-sbi"],
+["Spaulding Ridge Advisory Spain, S.L.","Spain","Select",3,null,"spaulding-ridge-advisory-spain-sl"],
+["SPIRE DATA DMCC","United Arab Emirates","Select",1,null,"spire-data-dmcc"],
+["Stefanini Data Analytics","Brazil","Select",null,null,"uztech-solucoes-em-informatica-dba-stefanini-data-analytics"],
+["Stridely Solutions Corporation","United States","Select",10,null,"stridely-solutions-corporation"],
+["STX NEXT SA","Poland","Select",2,null,"stx-next-sa"],
+["Sunscrapers Sp. z o.o.","Poland","Select",3,null,"sunscrapers-sp-z-oo"],
+["Swisscom (Schweiz) AG","Switzerland","Select",5,1,"swisscom-schweiz-ag"],
+["TALAN SAS","France","Select",14,null,"talan"],
+["Target Reply SRL","Italy","Premier",14,2,"target-reply-srl"],
+["Tata Consultancy Services","India","Elite",1557,80,"tata-consultancy-services"],
+["Tech And Knowledge SAS","Colombia","Select",null,null,"tech-and-knowledge-sas"],
+["Thundersoft HK Co.,Limited","Hong Kong","Select",2,null,"thundersoft-hk-colimited"],
+["Top of Minds","Sweden","Select",null,null,"top-of-minds"],
+["TRA & MAR CONSULTING SERVICES S DE RL","Mexico","Select",1,null,"tra--mar-consulting-services-s-de-rl"],
+["Tropos Management BVBA","Belgium","Premier",11,3,"tropos-management-bvba"],
+["tsworks technologies inc","United States","Select",20,1,"tsworks-technologies"],
+["Ulpia Tech Ltd","Bulgaria","Select",7,null,"ulpia-tech-ltd"],
+["Unify Consulting","United States","Select",10,1,"unify"],
+["Unit8 SA","Switzerland","Select",5,1,"unit8-sa"],
+["Valantic XPA AG","Switzerland","Elite",9,3,"inspari-a-s"],
+["Vantage Consulting SA (Pty) Ltd","South Africa","Select",null,null,"vantage-consulting-sa-pty-ltd"],
+["Veltech Consulting SL","Spain","Select",1,null,"veltech-consulting-sl"],
+["Victa","Netherlands","Select",4,1,"victa"],
+["Visium SA","Switzerland","Select",3,1,"visium"],
+["Vivanti Consulting","Australia","Elite",80,4,"vivanti-consulting-pty-limited"],
+["Vizify Analytics Limited","United Kingdom","Select",2,1,"vizify-analytics-limited"],
+["Wissen Technology Private Ltd","India","Select",44,null,"wissen-technology-private-ltd"],
+["Woodmark Consulting GmbH","Germany","Select",1,null,"woodmark-consulting"],
+["Wortell Smart B.V.","Netherlands","Select",23,6,"wortell"],
+["Yellow Elk AB","Sweden","Select",6,null,"yellow-elk-ab"],
+["Zencos Consulting, LLC","United States","Select",2,null,"zencos-consulting-llc"]];
+const partners=profiles.map(([name,hq,tier,core,advanced,slug])=>{
+ const conflict=['Analytics8','Perficient Inc.','Keyrus - Canada','Automat-it'].includes(name);
+ const details=[core&&'Core '+core,advanced&&'Advanced '+advanced].filter(Boolean).join(' · ');
+ return [name,hq,tier,...centres[hq],'https://www.snowflake.com/en/why-snowflake/partners/all-partners/'+slug+'/','Partner',details,conflict];
+});
+const all=chapters.concat(forums,partners), $=id=>document.getElementById(id);
+let zoom=1,x=540,y=225,selection=null;
+const layers={Chapter:'Chapters',Forum:'Online resources',Interest:'Special interests',Partner:'Consulting'};
+const tier=$('tier');
+for(const [key,title] of Object.entries(layers)){
+ const label=document.createElement('label');
+ label.className='layer';
+ label.innerHTML='<input type="checkbox" id="'+key+'" checked><i class="'+key+'"></i>'+title+' · '+all.filter(a=>a[6]===key).length;
+ $('filters').append(label);
+ $(key).onchange=refresh;
+}
+const solo=document.createElement('button');
+solo.textContent='Consulting only';
+solo.onclick=()=>{for(const k in layers)$(k).checked=k==='Partner';refresh()};
+$('filters').append(solo);
+tier.onchange=refresh;
 const language=document.createElement('select'),kind=document.createElement('select');
 language.add(new Option('All languages',''));
 for(const l of [...new Set(forums.map(a=>a[2]))].sort())language.add(new Option(l,l));
@@ -154,13 +435,11 @@ for(const [el,label] of [[language,'Online language'],[kind,'Online format']]){
 const options=document.createElement('div');
 options.className='bar'; options.style.marginTop='10px';
 options.append('Filter online resources',language,kind);
-$('filters').after(options);
+$('tools').after(options);
 const country=$('country'),q=$('query'),svg=document.querySelector('svg');
 for(const c of [...new Set(all.filter(a=>a[6]!='Interest').map(a=>a[1]))].sort())country.add(new Option(c,c));
-const controls=[...document.querySelectorAll('#filters button')].slice(0,4);
-controls.forEach((b,i)=>b.onclick=()=>{mode=buttons[i];refresh()});
 q.oninput=country.onchange=refresh;
-$('clear').onclick=()=>{q.value=country.value=language.value=kind.value='';mode='All';reset()};
+$('clear').onclick=()=>{q.value=country.value=language.value=kind.value=tier.value='';for(const k in layers)$(k).checked=true;reset()};
 function reset(){zoom=1;x=540;y=225;refresh()}
 $('reset').onclick=reset;
 $('plus').onclick=()=>{zoom=Math.min(16,zoom*2);refresh()};
@@ -168,9 +447,9 @@ $('minus').onclick=()=>{zoom=Math.max(1,zoom/2);refresh()};
 function refresh(){selection=null;draw()}
 function norm(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
 function draw(){
- controls.forEach((b,i)=>b.setAttribute('aria-pressed',mode===buttons[i]));
- options.style.display=['Forum','All'].includes(mode)?'flex':'none';
- const rows=all.filter(a=>(a[6]!=='Forum'||((!language.value||language.value===a[2])&&(!kind.value||kind.value===format(a))))&&(mode==='All'||a[6]===mode)&&(!country.value||(a[6]!='Interest'&&country.value===a[1]))&&norm([a[0],a[6]=='Interest'?'':a.slice(1,3),a[7]].join(' ')).includes(norm(q.value.trim())));
+ options.style.display=$('Forum').checked?'flex':'none';
+ tier.disabled=!$('Partner').checked;
+ const rows=all.filter(a=>(a[6]!=='Forum'||((!language.value||language.value===a[2])&&(!kind.value||kind.value===format(a))))&&$(a[6]).checked&&(a[6]!=='Partner'||!tier.value||tier.value===a[2])&&(!country.value||(a[6]!='Interest'&&country.value===a[1]))&&norm([a[0],a[6]=='Interest'?'':a.slice(1,3),a[7]].join(' ')).includes(norm(q.value.trim())));
  x=Math.max(540/zoom,Math.min(1080-540/zoom,x));y=Math.max(225/zoom,Math.min(450-225/zoom,y));
  $('land').setAttribute('transform','translate(540 225) scale('+zoom+') translate('+(-x)+' '+(-y)+')');
  let clusters=[];
@@ -184,9 +463,9 @@ function draw(){
  $('pins').replaceChildren();
  const placed=[];
  for(const c of clusters){
- const f=c.type==='Forum',n=c.items.length,g=document.createElementNS(svg.namespaceURI,'g');
+ const partner=c.type==='Partner',f=c.type==='Forum',n=c.items.length,g=document.createElementNS(svg.namespaceURI,'g');
  let px=c.u,py=c.v;
- if(f){
+ if(f||partner){
   for(let i=0;i<80&&placed.some(([u,v])=>Math.hypot(px-u,py-v)<31);i++){
    const r=34*(1+Math.floor(i/8)),angle=(i%8)*Math.PI/4;
    px=Math.max(16,Math.min(1064,c.u+r*Math.cos(angle)));
@@ -195,15 +474,15 @@ function draw(){
   if(px!==c.u||py!==c.v){
    const link=document.createElementNS(svg.namespaceURI,'path');
    link.setAttribute('d','M'+c.u+' '+c.v+'L'+px+' '+py);
-   link.setAttribute('stroke','#ffac48');link.setAttribute('pointer-events','none');
+   link.setAttribute('stroke',partner?'#41da9c':'#ffac48');link.setAttribute('pointer-events','none');
    $('pins').prepend(link);
   }
  }
  placed.push([px,py]);
  g.setAttribute('transform','translate('+px+' '+py+')');
- const label=c.items.map(a=>a[0]).join(', ');
+ const label=partner?n+' consulting profiles · '+[...new Set(c.items.map(a=>a[1]))].join(', '):c.items.map(a=>a[0]).join(', ');
  g.setAttribute('tabindex',0);g.setAttribute('role','button');g.setAttribute('aria-label',label);
- g.innerHTML='<title>'+label+'</title>'+(f?'<path d="M0 -16L16 0 0 16 -16 0Z" fill="#ffac48"/>':'<circle r="'+(n>1?14:8)+'" fill="#32bafa" stroke="#09243e" stroke-width="2"/>')+(n>1?'<text text-anchor="middle" y="5" font-size="14" font-weight="bold" stroke="none">'+n+'</text>':'');
+ g.innerHTML='<title>'+label+'</title>'+(partner?'<rect x="-14" y="-14" width="28" height="28" rx="5" fill="#41da9c" stroke="#09243e" stroke-width="2"/>':f?'<path d="M0 -16L16 0 0 16 -16 0Z" fill="#ffac48"/>':'<circle r="'+(n>1?14:8)+'" fill="#32bafa" stroke="#09243e" stroke-width="2"/>')+(n>1?'<text text-anchor="middle" y="5" font-size="14" font-weight="bold" stroke="none">'+n+'</text>':'');
  g.onclick=()=>{selection=c.items;show(rows)};
  g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();g.onclick()}};
  $('pins').append(g);
@@ -216,8 +495,10 @@ function draw(){
 function show(rows){
  const entries=selection||rows;
  $('status').innerHTML=entries.length+' '+(selection?'selected <button id="back">Show all results</button>':'results');
+ const breakdown=Object.entries(layers).map(([k,v])=>[v,entries.filter(a=>a[6]===k).length]).filter(a=>a[1]).map(([v,n])=>v+' '+n);
+ if(breakdown.length)$('status').innerHTML+='<span id="stats">'+breakdown.join(' · ')+'</span>';
  if(selection)$('back').onclick=refresh;
- $('list').innerHTML=entries.slice().sort((a,b)=>a[0].localeCompare(b[0])).map(a=>'<a target="_blank" rel="noopener" href="'+a[5]+'"><i class="'+a[6]+'"></i>'+a[0]+' ↗︎<small>'+(a[6]==='Interest'?'Special interest group':[a[1],a[2]!==a[0]?a[2]:'',a[6]==='Forum'||a[7].startsWith('Approx')?a[7]:''].filter(Boolean).join(' · '))+'</small></a>').join('')||'<strong>Try another search or clear the filters.</strong>';
+ $('list').innerHTML=entries.slice().sort((a,b)=>a[0].localeCompare(b[0])).map(a=>'<a target="_blank" rel="noopener" href="'+a[5]+'"><i class="'+a[6]+'"></i>'+a[0]+' ↗︎<small>'+(a[6]==='Partner'?[a[2],'HQ '+a[1],a[7]].filter(Boolean).join(' · '):a[6]==='Interest'?'Special interest group':[a[1],a[2]!==a[0]?a[2]:'',a[6]==='Forum'||a[7].startsWith('Approx')?a[7]:''].filter(Boolean).join(' · '))+'</small>'+(a[8]?'<em>Tier differs in description. Check profile.</em>':'')+'</a>').join('')||'<strong>Select a layer or reset the filters.</strong>';
  $('list').scrollTop=0
 }
 let drag;
@@ -226,3 +507,4 @@ svg.onpointermove=e=>{if(drag){let k=1080/svg.clientWidth/zoom;x=drag[2]+(drag[0
 svg.onpointerup=svg.onpointercancel=()=>drag=null;
 reset()
 </script></html>
+
