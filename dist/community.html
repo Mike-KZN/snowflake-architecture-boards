@@ -23,7 +23,7 @@ footer{font-size:13px;color:#486079}summary{cursor:pointer;font-weight:650;margi
 </style>
 <nav><a href="index.html">← Architecture boards</a><span>DIRECTORY SNAPSHOT · 17 DEC 2026</span></nav>
 <h1>Snowflake Community Atlas</h1>
-<p>Explore 72 local chapters across 35 countries, 4 special interest groups and 8 selected online resources.</p>
+<p>Explore 72 local chapters across 35 countries, 4 special interest groups and 25 online resources across 9 language options.</p>
 <div class="bar" id="filters"></div>
 <main><section>
 <div class="bar"><button id="plus" aria-label="Zoom in">＋</button><button id="minus" aria-label="Zoom out">−</button><button id="reset">Reset view</button><small id="hint">Drag to pan · Select a marker to see matches</small></div>
@@ -34,7 +34,7 @@ footer{font-size:13px;color:#486079}summary{cursor:pointer;font-weight:650;margi
 <div class="bar" id="remote"></div>
 </section><aside><strong id="status" aria-live="polite"></strong><div id="list"></div></aside></main>
 <footer><details open><summary>How to read this map</summary>
-Blue circles show <a href="https://usergroups.snowflake.com/">Snowflake directory</a> locations. Germany, Poland and Bucharest use approximate positions. Amber diamonds indicate a regional audience for a forum, Slack community or publishing platform with Snowflake content. They do not measure membership or activity. SnowVillage appears in both layers. Global forums and special interest groups have no geographic pin. Numbers count nearby entries of the same type. The forum list is selective. Basemap from Natural Earth via <a href="https://github.com/topojson/world-atlas">world-atlas</a>.</details></footer>
+Blue circles show <a href="https://usergroups.snowflake.com/">Snowflake directory</a> locations. Germany, Poland and Bucharest use approximate positions. Amber diamonds indicate a regional audience for a forum, Slack community or publishing platform with Snowflake content. They do not measure membership or activity. SnowVillage appears in both layers. Global forums and special interest groups have no geographic pin. Numbers count nearby entries of the same type. The online inventory includes 15 discussion links and 10 reading resources. Some open a representative thread or article. Regional markers reflect editorial context. Choose Online resources to search by language alone. Simplified and Traditional Chinese have separate filters. Basemap from Natural Earth via <a href="https://github.com/topojson/world-atlas">world-atlas</a>.</details></footer>
 <script>
 const chapters=[["Atlanta", "United States", "Atlanta", 33.749, -84.388, "https://usergroups.snowflake.com/atlanta/", "Chapter", "North America"],
 ["Austin", "United States", "Austin", 30.267, -97.743, "https://usergroups.snowflake.com/austin/", "Chapter", "North America"],
@@ -120,17 +120,47 @@ const forums=[
 ['iT 邦幫忙','Taiwan','Traditional Chinese',23.7,121,'https://ithelp.ithome.com.tw/articles/10422125','Forum','Example masking article'],
 ['Snowflake Community','Global','English',null,null,'https://community.snowflake.com/s/','Forum','Official community'],
 ['Stack Overflow','Global','English',null,null,'https://stackoverflow.com/questions/tagged/snowflake-cloud-data-platform','Forum','Technical Q&A'],
-['r/snowflake','Global','English',null,null,'https://www.reddit.com/r/snowflake/','Forum','Discussion']];
+['r/snowflake','Global','English',null,null,'https://www.reddit.com/r/snowflake/','Forum','Discussion'],
+["dbt Community","Global","English",null,null,"https://discourse.getdbt.com/tag/snowflake/38","Forum","Snowflake topics"],
+["Streamlit","Global","English",null,null,"https://discuss.streamlit.io/tag/snowflake/109","Forum","Snowflake topics"],
+["DEV Community","Global","English",null,null,"https://dev.to/t/snowflake","Forum","Snowflake articles"],
+["Microsoft Fabric","Global","English",null,null,"https://community.fabric.microsoft.com/discussions/power-bi-services/snowflake-connector-shows-unable-to-read-beyond-the-end-of-the-stream/4601362","Forum","Power BI connector thread"],
+["Fabric en español","Global","Spanish",null,null,"https://community.fabric.microsoft.com/discussions/pbi_spanish_desktop/error-de-conexi%C3%B3n-de-copo-de-nieve-a-power-bi-desktop/4820357/replies/4821172","Forum","Power BI connection thread"],
+["Databricks Community","Global","English",null,null,"https://community.databricks.com/t5/data-engineering/ingest-data-from-snowflake-to-databricks/td-p/158448","Forum","Snowflake ingestion thread"],
+["Alteryx Community","Global","English",null,null,"https://community.alteryx.com/discussion/675565/snowflake-connection-error","Forum","Connection error thread"],
+["KNIME Forum Archive","Global","English",null,null,"https://forum.knime.com/t/snowflake-jdbc-error-for-long-running-query/91689","Forum","JDBC troubleshooting thread"],
+["Posit Community","Global","English",null,null,"https://forum.posit.co/t/snowflake-script-through-odbc-not-returning-data/180522","Forum","R and ODBC thread"],
+["Metabase Discussion","Global","English",null,null,"https://discourse.metabase.com/t/dialog-resets-when-adding-a-new-database-connection-for-snowflake-and-it-fails/231885","Forum","Database connection thread"],
+["Dremio Community","Global","English",null,null,"https://community.dremio.com/t/pulling-large-datasets-from-snowflake-into-dremio/12472","Forum","Large dataset thread"],
+["Dataiku Community","Global","English",null,null,"https://community.dataiku.com/discussion/34372/dkusnowpark-keyerror-resolvedparams","Forum","Snowpark thread"],
+["Velog · Snowflake","South Korea","Korean",36,128,"https://beta.velog.io/%40snowflake/series","Forum","Technical articles"],
+["Ippon Tech","France","French",46,2,"https://blog.ippon.fr/2021/10/20/comment-monitorer-snowpipe/","Forum","Snowpipe monitoring article"],
+["triggo.ai","Brazil","Portuguese",-12,-51,"https://triggoai.medium.com/quanto-custa-o-snowflake-a886582654d0","Forum","Snowflake costs article"],
+["Data Engineering Latam","Global","Spanish",null,null,"https://medium.com/%40dataengineeringlatam/creando-mi-primera-base-de-datos-en-snowflake-52da004e1483","Forum","Database tutorial article"],
+["Entwickler.de","Germany","German",51,10,"https://entwickler.de/datenbanken/interview-mit-torsten-grabs","Forum","Snowflake interview article"]];
 const all=chapters.concat(forums), $=id=>document.getElementById(id);
 let mode='All',zoom=1,x=540,y=225,selection=null;
 const buttons=['All','Chapter','Forum','Interest'];
-$('filters').innerHTML=buttons.map((m,i)=>'<button><i class="'+m+'" '+(i?'':'style="display:none"')+'></i>'+['All','Chapters','Online forums','Special interests'][i]+'</button>').join('')+'<input id="query" aria-label="Search" placeholder="Search city, group or language"><select aria-label="Country" id="country"><option value="">All countries</option></select><button id="clear">Clear</button>';
+$('filters').innerHTML=buttons.map((m,i)=>'<button><i class="'+m+'" '+(i?'':'style="display:none"')+'></i>'+['All','Chapters','Online resources','Special interests'][i]+'</button>').join('')+'<input id="query" aria-label="Search" placeholder="Search city, group or language"><select aria-label="Country" id="country"><option value="">All locations</option></select><button id="clear">Clear</button>';
+const language=document.createElement('select'),kind=document.createElement('select');
+language.add(new Option('All languages',''));
+for(const l of [...new Set(forums.map(a=>a[2]))].sort())language.add(new Option(l,l));
+for(const label of ['All formats','Forums & Q&A','Articles & tutorials'])kind.add(new Option(label,label==='All formats'?'':label));
+function format(a){return /article/i.test(a[7])?'Articles & tutorials':'Forums & Q&A'}
+for(const [el,label] of [[language,'Online language'],[kind,'Online format']]){
+ el.setAttribute('aria-label',label);
+ el.onchange=refresh;
+}
+const options=document.createElement('div');
+options.className='bar'; options.style.marginTop='10px';
+options.append('Filter online resources',language,kind);
+$('filters').after(options);
 const country=$('country'),q=$('query'),svg=document.querySelector('svg');
 for(const c of [...new Set(all.filter(a=>a[6]!='Interest').map(a=>a[1]))].sort())country.add(new Option(c,c));
 const controls=[...document.querySelectorAll('#filters button')].slice(0,4);
 controls.forEach((b,i)=>b.onclick=()=>{mode=buttons[i];refresh()});
 q.oninput=country.onchange=refresh;
-$('clear').onclick=()=>{q.value=country.value='';mode='All';reset()};
+$('clear').onclick=()=>{q.value=country.value=language.value=kind.value='';mode='All';reset()};
 function reset(){zoom=1;x=540;y=225;refresh()}
 $('reset').onclick=reset;
 $('plus').onclick=()=>{zoom=Math.min(16,zoom*2);refresh()};
@@ -139,22 +169,38 @@ function refresh(){selection=null;draw()}
 function norm(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
 function draw(){
  controls.forEach((b,i)=>b.setAttribute('aria-pressed',mode===buttons[i]));
- const rows=all.filter(a=>(mode==='All'||a[6]===mode)&&(!country.value||(a[6]!='Interest'&&country.value===a[1]))&&norm([a[0],a[6]=='Interest'?'':a.slice(1,3),a[7]].join(' ')).includes(norm(q.value.trim())));
+ options.style.display=['Forum','All'].includes(mode)?'flex':'none';
+ const rows=all.filter(a=>(a[6]!=='Forum'||((!language.value||language.value===a[2])&&(!kind.value||kind.value===format(a))))&&(mode==='All'||a[6]===mode)&&(!country.value||(a[6]!='Interest'&&country.value===a[1]))&&norm([a[0],a[6]=='Interest'?'':a.slice(1,3),a[7]].join(' ')).includes(norm(q.value.trim())));
  x=Math.max(540/zoom,Math.min(1080-540/zoom,x));y=Math.max(225/zoom,Math.min(450-225/zoom,y));
  $('land').setAttribute('transform','translate(540 225) scale('+zoom+') translate('+(-x)+' '+(-y)+')');
  let clusters=[];
  for(const a of rows.filter(a=>a[3]!=null&&a[6]!='Interest')){
  let u=540+(540+3*a[4]-x)*zoom,v=225+(255-3*a[3]-y)*zoom;
  if(u<0||u>1080||v<0||v>450)continue;
- let c=clusters.find(c=>c.type===a[6]&&Math.hypot(c.u-u,c.v-v)<32);
+ let c=clusters.find(c=>c.type===a[6]&&(a[6]!=='Forum'||c.items[0][1]===a[1])&&Math.hypot(c.u-u,c.v-v)<32);
  if(c)c.items.push(a);
  else clusters.push({u,v,type:a[6],items:[a]});
  }
  $('pins').replaceChildren();
+ const placed=[];
  for(const c of clusters){
  const f=c.type==='Forum',n=c.items.length,g=document.createElementNS(svg.namespaceURI,'g');
- let dx=f&&clusters.some(b=>b.type==='Chapter'&&Math.hypot(c.u-b.u,c.v-b.v)<30)?30:0;
- g.setAttribute('transform','translate('+(c.u+dx)+' '+c.v+')');
+ let px=c.u,py=c.v;
+ if(f){
+  for(let i=0;i<80&&placed.some(([u,v])=>Math.hypot(px-u,py-v)<31);i++){
+   const r=34*(1+Math.floor(i/8)),angle=(i%8)*Math.PI/4;
+   px=Math.max(16,Math.min(1064,c.u+r*Math.cos(angle)));
+   py=Math.max(16,Math.min(434,c.v+r*Math.sin(angle)));
+  }
+  if(px!==c.u||py!==c.v){
+   const link=document.createElementNS(svg.namespaceURI,'path');
+   link.setAttribute('d','M'+c.u+' '+c.v+'L'+px+' '+py);
+   link.setAttribute('stroke','#ffac48');link.setAttribute('pointer-events','none');
+   $('pins').prepend(link);
+  }
+ }
+ placed.push([px,py]);
+ g.setAttribute('transform','translate('+px+' '+py+')');
  const label=c.items.map(a=>a[0]).join(', ');
  g.setAttribute('tabindex',0);g.setAttribute('role','button');g.setAttribute('aria-label',label);
  g.innerHTML='<title>'+label+'</title>'+(f?'<path d="M0 -16L16 0 0 16 -16 0Z" fill="#ffac48"/>':'<circle r="'+(n>1?14:8)+'" fill="#32bafa" stroke="#09243e" stroke-width="2"/>')+(n>1?'<text text-anchor="middle" y="5" font-size="14" font-weight="bold" stroke="none">'+n+'</text>':'');
@@ -163,12 +209,13 @@ function draw(){
  $('pins').append(g);
  }
  const online=rows.filter(a=>a[3]==null||a[6]==='Interest');
- $('remote').innerHTML=online.length?'<small>NON-GEOGRAPHIC</small>'+online.map(a=>'<a target="_blank" rel="noopener" href="'+a[5]+'"><i class="'+a[6]+'"></i>'+a[0]+'</a>').join(''):'';
+ $('remote').innerHTML=online.length?'<small>NON-GEOGRAPHIC</small>'+online.slice(0,4).map(a=>'<a target="_blank" rel="noopener" href="'+a[5]+'"><i class="'+a[6]+'"></i>'+a[0]+'</a>').join('')+(online.length>4?'<button id="more">View all '+online.length+'</button>':''):'';
+ if($('more'))$('more').onclick=()=>{selection=online;show(rows)};
  show(rows)
 }
 function show(rows){
  const entries=selection||rows;
- $('status').innerHTML=entries.length+' '+(selection?'at marker <button id="back">Show all results</button>':'results');
+ $('status').innerHTML=entries.length+' '+(selection?'selected <button id="back">Show all results</button>':'results');
  if(selection)$('back').onclick=refresh;
  $('list').innerHTML=entries.slice().sort((a,b)=>a[0].localeCompare(b[0])).map(a=>'<a target="_blank" rel="noopener" href="'+a[5]+'"><i class="'+a[6]+'"></i>'+a[0]+' ↗︎<small>'+(a[6]==='Interest'?'Special interest group':[a[1],a[2]!==a[0]?a[2]:'',a[6]==='Forum'||a[7].startsWith('Approx')?a[7]:''].filter(Boolean).join(' · '))+'</small></a>').join('')||'<strong>Try another search or clear the filters.</strong>';
  $('list').scrollTop=0
