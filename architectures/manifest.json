@@ -8,6 +8,13 @@
       "cloud": "aws"
     },
     {
+      "id": "retail_aws",
+      "file": "retail_aws.yaml",
+      "sector": "Retail & Consumer",
+      "industry": "Retail",
+      "cloud": "aws"
+    },
+    {
       "id": "ai_governance",
       "file": "ai_governance.yaml",
       "type": "capability",

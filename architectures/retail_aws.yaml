@@ -1,0 +1,445 @@
+# Snowflake Reference Architecture — Retail on AWS
+# Original work for the "Snowflake Brain" project. Not derived from any vendor's board content.
+# Status values: ga | preview | verify   (verify = not yet checked against Snowflake release notes)
+# Statuses and docs links checked against Snowflake docs and release notes on 2026-12-17; null means "find and add".
+# Customer systems use generic names (no client references). Built on AWS because Africa (Cape Town) is
+# Snowflake's only African region; Google marketing data is still ingested through connectors.
+
+board:
+  id: retail_aws
+  title: Retail on AWS
+  sector: Retail & Consumer
+  industry: Retail
+  cloud: aws
+  version: 0.1.0
+  last_reviewed: 2026-12-17
+  reviewed_by: Snowflake Brain
+  summary: >
+    A reference pattern for an omnichannel retailer landing store, e-commerce, loyalty, merchandising
+    and supply chain data on Snowflake (AWS), governing it once with Horizon, and serving forecasts,
+    dashboards, apps, AI agents, supplier shares and retail media clean rooms from the same governed copy.
+  disclaimer: >
+    Illustrative pattern, not a design for a specific client. Feature availability varies by edition,
+    cloud and region (some features reach AWS Africa (Cape Town) later than US regions); check Snowflake
+    release notes before committing a design.
+
+layers:
+  - { id: sources,   name: "Sources", order: 1 }
+  - { id: ingest,    name: "Ingest", order: 2 }
+  - { id: store,     name: "Store", order: 3 }
+  - { id: transform, name: "Transform & Model", order: 4 }
+  - { id: ai_ml,     name: "AI & ML", order: 5 }
+  - { id: serve,     name: "Serve & Share", order: 6 }
+
+bands:
+  - { id: govern,  name: "Governance & Security (Horizon Catalog)" }
+  - { id: operate, name: "Operate (cost, observability, resilience)" }
+
+domains:
+  - { id: customer, name: "Customer 360 & loyalty" }
+  - { id: merch,    name: "Merchandising, pricing & promotions" }
+  - { id: supply,   name: "Inventory & supply chain" }
+  - { id: store,    name: "Store operations" }
+  - { id: ecom,     name: "E-commerce & digital" }
+  - { id: media,    name: "Retail media & partners" }
+
+components:
+  # ---------------- Sources ----------------
+  - id: src_pos
+    name: Point of sale & payments
+    layer: sources
+    kind: external
+    status: n/a
+    why: Basket-level transactions, tenders and returns from every store; the core sales record.
+    domains: [store, customer, merch]
+  - id: src_ecom
+    name: E-commerce platform (e.g. Shopify)
+    layer: sources
+    kind: external
+    status: n/a
+    why: Online orders, carts, products and customers.
+    domains: [ecom, customer]
+  - id: src_erp
+    name: ERP & merchandising system
+    layer: sources
+    kind: external
+    status: n/a
+    why: Product master, ranges, cost prices, purchase orders and promotions calendar.
+    domains: [merch, supply]
+  - id: src_wms
+    name: Warehouse, transport & EDI feeds
+    layer: sources
+    kind: external
+    status: n/a
+    why: Stock on hand, shipments, receipts and supplier EDI messages.
+    domains: [supply]
+  - id: src_loyalty
+    name: Loyalty & CRM
+    layer: sources
+    kind: external
+    status: n/a
+    why: Member profiles, points, consents and campaign responses.
+    domains: [customer, media]
+  - id: src_ga4
+    name: Google Analytics 4 & ad platforms
+    layer: sources
+    kind: external
+    status: n/a
+    why: Web and app events, campaign and ad spend data for attribution.
+    domains: [ecom, media, customer]
+  - id: src_docs
+    name: Supplier invoices & product content in Amazon S3
+    layer: sources
+    kind: cloud
+    status: n/a
+    why: Invoices, specification sheets, images and product descriptions from suppliers.
+    domains: [supply, merch]
+  - id: src_market
+    name: Third-party data (Snowflake Marketplace)
+    layer: sources
+    kind: snowflake
+    status: verify
+    docs: null
+    why: Weather, demographics, footfall and economic data brought in without copy pipelines. Check provider terms and coverage for your market.
+    domains: [merch, supply, store]
+
+  # ---------------- Ingest ----------------
+  - id: openflow
+    name: Snowflake Openflow
+    layer: ingest
+    kind: snowflake
+    status: ga
+    status_note: GA announced 30 May 2025. BYOC deployment is GA on AWS; Snowflake-managed deployment also runs on Azure and Google Cloud.
+    docs: https://docs.snowflake.com/alias/openflow/about-openflow
+    why: Managed connectors with change data capture from ERP, POS and WMS databases, plus files and SaaS sources.
+    domains: [merch, supply, store]
+  - id: openflow_shopify
+    name: Openflow Connector for Shopify
+    layer: ingest
+    kind: snowflake
+    status: preview
+    status_note: Preview (marked as a preview feature in the docs, checked 17 Dec 2026).
+    docs: https://docs.snowflake.com/user-guide/data-integration/openflow/connectors/shopify/about
+    why: Orders, products and customers from Shopify stores without a separate ETL tool.
+    domains: [ecom, customer]
+  - id: ga4_connector
+    name: Snowflake Connector for Google Analytics
+    layer: ingest
+    kind: snowflake
+    status: verify
+    docs: https://other-docs.snowflake.com/connectors/google/gard/gard-connector-about
+    why: Event-level GA4 data copied from the BigQuery export into Snowflake. Works whichever cloud the Snowflake account runs on.
+    domains: [ecom, media, customer]
+  - id: snowpipe_streaming
+    name: Snowpipe Streaming (high-performance)
+    layer: ingest
+    kind: snowflake
+    status: ga
+    status_note: High-performance architecture GA for all AWS accounts on 23 Sep 2025.
+    docs: https://docs.snowflake.com/en/user-guide/snowpipe-streaming/data-load-snowpipe-streaming-overview
+    why: Near-real-time POS baskets, clickstream and stock movements.
+    domains: [store, ecom, supply]
+  - id: snowpipe
+    name: Snowpipe / COPY INTO from S3
+    layer: ingest
+    kind: snowflake
+    status: verify
+    docs: null
+    why: File-based loads, such as nightly ERP extracts and supplier EDI batches.
+    domains: [merch, supply]
+
+  # ---------------- Store ----------------
+  - id: tables
+    name: Snowflake tables (raw → curated)
+    layer: store
+    kind: snowflake
+    status: verify
+    docs: null
+    why: Managed storage for raw, conformed and consumption layers (medallion-style).
+    domains: [customer, merch, supply, store, ecom, media]
+  - id: iceberg
+    name: Apache Iceberg tables on S3
+    layer: store
+    kind: snowflake
+    status: ga
+    status_note: Available on all clouds and regions per docs; check feature limits for your case.
+    docs: https://docs.snowflake.com/en/user-guide/tables-iceberg
+    why: Open-format storage in your own S3 when other engines must read the same clickstream or sales history.
+    domains: [ecom, customer]
+  - id: stage_docs
+    name: Stages for unstructured files
+    layer: store
+    kind: snowflake
+    status: verify
+    docs: null
+    why: Internal or S3 external stages holding invoices, specification sheets and images for AI processing.
+    domains: [supply, merch]
+
+  # ---------------- Transform & Model ----------------
+  - id: dynamic_tables
+    name: Dynamic Tables
+    layer: transform
+    kind: snowflake
+    status: ga
+    status_note: GA 29 Apr 2024.
+    docs: https://docs.snowflake.com/en/user-guide/dynamic-tables-intro
+    why: Declarative pipelines with a target lag, such as intraday sales by store and stock position by SKU.
+    domains: [store, supply, ecom]
+  - id: dbt_projects
+    name: dbt Projects on Snowflake
+    layer: transform
+    kind: snowflake
+    status: ga
+    status_note: GA 6 Nov 2025.
+    docs: https://docs.snowflake.com/en/release-notes/2025/other/2025-11-06-dbt-projects-on-snowflake-ga
+    why: Version-controlled, tested models for the conformed retail model (product, store, customer, calendar).
+    domains: [customer, merch, supply, store, ecom, media]
+  - id: snowpark
+    name: Snowpark (Python) & Notebooks
+    layer: transform
+    kind: snowflake
+    status: verify
+    docs: null
+    why: Python logic close to the data, such as basket analysis and price elasticity features.
+    domains: [merch, customer]
+
+  # ---------------- AI & ML ----------------
+  - id: forecast
+    name: ML forecasting function
+    layer: ai_ml
+    kind: snowflake
+    status: verify
+    docs: https://docs.snowflake.com/user-guide/ml-functions/forecasting
+    why: SQL-based time-series forecasts for many series at once, such as sales by store and item, with weather and promotions as extra inputs.
+    domains: [supply, merch, store]
+  - id: feature_store
+    name: Snowflake Feature Store (offline & online)
+    layer: ai_ml
+    kind: snowflake
+    status: ga
+    status_note: Online Feature Store GA 20 Oct 2026; Declarative Feature Store GA 21 Oct 2026.
+    docs: https://docs.snowflake.com/release-notes/2026/other/2026-10-20-online-feature-store-ga
+    why: Shared customer and product features for training, plus low-latency online serving for recommendations and personalisation.
+    domains: [customer, ecom]
+  - id: snowflake_ml
+    name: Snowflake ML (Model Registry)
+    layer: ai_ml
+    kind: snowflake
+    status: verify
+    docs: null
+    why: Propensity, churn, next-best-offer and markdown models with lineage.
+    domains: [customer, merch]
+  - id: ai_extract
+    name: AI_EXTRACT / AI document functions
+    layer: ai_ml
+    kind: snowflake
+    status: ga
+    status_note: AI_EXTRACT GA 16 Oct 2025; accuracy improvements GA 10 Dec 2026.
+    docs: https://docs.snowflake.com/en/user-guide/snowflake-cortex/document-extraction
+    why: Pull invoice lines, product attributes and allergen or compliance data out of supplier documents with SQL.
+    domains: [supply, merch]
+  - id: cortex_search
+    name: Cortex Search
+    layer: ai_ml
+    kind: snowflake
+    status: ga
+    docs: https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-search/cortex-search-overview
+    why: Hybrid search over the product catalogue, store procedures and supplier terms, for assistants and agents.
+    domains: [ecom, store, supply]
+  - id: semantic_views
+    name: Semantic views
+    layer: ai_ml
+    kind: snowflake
+    status: ga
+    status_note: Defining semantic views GA Jun 2025 (Summit); querying GA 25-28 Aug 2025 (release 9.25).
+    docs: https://docs.snowflake.com/en/user-guide/views-semantic/overview
+    why: Governed definitions (like-for-like sales, gross margin, sell-through, availability, basket size) shared by BI tools and agents.
+    domains: [merch, store, customer, supply]
+  - id: intelligence
+    name: Snowflake CoWork & Cortex Agents
+    layer: ai_ml
+    kind: snowflake
+    status: ga
+    status_note: Formerly Snowflake Intelligence (GA 4 Nov 2025); renamed Snowflake CoWork on 2 Jun 2026. Some newer CoWork features are in preview.
+    docs: https://docs.snowflake.com/en/release-notes/2025/other/2025-11-04-snowflake-intelligence
+    why: Plain-language questions for buyers, planners and store managers over semantic views and search services.
+    domains: [merch, store, supply]
+
+  # ---------------- Serve & Share ----------------
+  - id: snowflake_dashboards
+    name: Snowflake Dashboards
+    layer: serve
+    kind: snowflake
+    status: preview
+    status_note: Public Preview (no GA announced as of 17 Dec 2026). Runs with each viewer's own rights; no result cache shared across viewers.
+    docs: https://docs.snowflake.com/en/user-guide/snowflake-dashboards
+    why: SQL-backed tile dashboards built with Cortex Code, such as store and regional trading packs filtered to each manager's stores.
+    domains: [store, merch]
+  - id: streamlit
+    name: Streamlit in Snowflake
+    layer: serve
+    kind: snowflake
+    status: ga
+    status_note: GA. New apps default to the container runtime (2026_06 bundle). Embedding in external pages GA 15 Sep 2026.
+    docs: https://docs.snowflake.com/en/developer-guide/streamlit/about-streamlit
+    why: Planner apps with write-back, such as forecast review and replenishment overrides.
+    domains: [supply, merch]
+  - id: app_runtime
+    name: Snowflake App Runtime
+    layer: serve
+    kind: snowflake
+    status: ga
+    status_note: GA 1 Sep 2026 for managed compute; serverless compute in Preview (19 Nov 2026). Managed apps bill until suspended.
+    docs: https://docs.snowflake.com/en/release-notes/2026/other/2026-09-01-snowflake-app-runtime-ga
+    why: Branded internal web apps, such as a store associate app for stock lookups and click-and-collect.
+    domains: [store, ecom]
+  - id: interactive
+    name: Interactive tables & warehouses
+    layer: serve
+    kind: snowflake
+    status: ga
+    status_note: GA 11 Dec 2025; all table formats in interactive warehouses GA 14 Sep 2026. Queries are cancelled after 5 seconds by default.
+    docs: https://docs.snowflake.com/en/release-notes/2025/other/2025-12-11-interactive-tables-ga
+    why: Low-latency, high-concurrency serving for stock-availability APIs and busy trading dashboards.
+    domains: [ecom, store]
+  - id: sigma
+    name: Sigma
+    layer: serve
+    kind: partner
+    status: n/a
+    docs: https://www.sigmacomputing.com/resources/announcements/sigma-launches-native-semantic-layer-integration-and-ai-sql-capabilities-on-snowflake-ai-data-cloud
+    why: Spreadsheet-style planning with write-back to Snowflake, such as promotion and markdown plans, on semantic views.
+    domains: [merch]
+  - id: power_bi
+    name: Microsoft Power BI
+    layer: serve
+    kind: partner
+    status: n/a
+    docs: https://learn.microsoft.com/power-query/connectors/snowflake
+    why: Executive and finance reporting. Semantic View Autopilot can convert Power BI models into Snowflake semantic views (GA 18 Aug 2026).
+    domains: [merch, store]
+  - id: tableau
+    name: Tableau
+    layer: serve
+    kind: partner
+    status: n/a
+    docs: https://www.snowflake.com/en/blog/engineering/semantic-views-tableau/
+    why: Visual analytics on semantic views through a live connection (Public Preview since Mar 2026).
+    domains: [customer, ecom]
+  - id: clean_rooms
+    name: Snowflake Data Clean Rooms
+    layer: serve
+    kind: snowflake
+    status: verify
+    docs: null
+    why: Retail media measurement with brands and agencies on first-party sales and loyalty data, without the data leaving the retailer's account.
+    domains: [media, customer]
+  - id: sharing
+    name: Secure Data Sharing & listings
+    layer: serve
+    kind: snowflake
+    status: verify
+    docs: null
+    why: Share sell-through, stock and forecast data with suppliers live, replacing emailed reports.
+    domains: [supply, media]
+  - id: reverse
+    name: Activation back to POS, e-commerce & marketing
+    layer: serve
+    kind: external
+    status: n/a
+    why: Push offers, audiences, prices and replenishment orders back to operational systems.
+    domains: [customer, ecom, merch]
+
+  # ---------------- Governance band ----------------
+  - id: horizon
+    name: Horizon Catalog
+    layer: govern
+    kind: snowflake
+    status: ga
+    docs: https://docs.snowflake.com/en/user-guide/snowflake-horizon
+    why: One catalog for discovery, lineage, classification and policies across Snowflake and Iceberg data.
+    domains: [customer, merch, supply, store, ecom, media]
+  - id: masking_rap
+    name: Masking & row access policies, tags
+    layer: govern
+    kind: snowflake
+    status: ga
+    docs: https://docs.snowflake.com/en/user-guide/security-row-intro
+    why: Protect loyalty and payment data (POPIA/GDPR-type obligations); restrict store and regional managers to their own stores.
+    domains: [customer, store, media]
+  - id: residency
+    name: AWS Africa (Cape Town) region
+    layer: govern
+    kind: cloud
+    status: n/a
+    docs: https://snowflake.com/en/news/press-releases/snowflake-launches-aws-deployment-in-south-africa-to-drive-data-and-ai-closer-to-customers
+    why: Snowflake on AWS af-south-1 has been GA since 1 Sep 2025 and is Snowflake's only region in Africa (checked 17 Dec 2026). Keeps South African customer data in-country.
+    domains: [customer, media]
+  - id: trust_center
+    name: Trust Center & access history
+    layer: govern
+    kind: snowflake
+    status: verify
+    docs: null
+    why: Monitor misconfigured roles and unprotected columns; evidence for audits and the information regulator.
+    domains: [customer]
+
+  # ---------------- Operate band ----------------
+  - id: cost
+    name: Warehouses, budgets & resource monitors
+    layer: operate
+    kind: snowflake
+    status: verify
+    docs: null
+    why: Separate warehouses per workload (ingest, transform, BI, forecasting runs) with cost controls; peak trading needs headroom.
+    domains: [store, supply]
+  - id: dr
+    name: Replication & failover
+    layer: operate
+    kind: snowflake
+    status: verify
+    docs: null
+    why: Cross-region resilience for trading-critical reporting and APIs. Check which secondary region meets residency rules.
+    domains: [store, ecom]
+
+use_cases:
+  - id: uc_demand
+    name: Demand forecasting & replenishment
+    domain: supply
+    path: [src_pos, snowpipe_streaming, src_erp, openflow, dynamic_tables, src_market, forecast, streamlit]
+    outcome: Store-item forecasts that include weather and promotions, reviewed and overridden by planners before orders go out.
+  - id: uc_pricing
+    name: Price & promotion effectiveness
+    domain: merch
+    path: [src_pos, src_erp, dbt_projects, snowpark, semantic_views, sigma]
+    outcome: Uplift, cannibalisation and margin by promotion, with next season's plan written back from Sigma.
+  - id: uc_customer360
+    name: Customer 360 & personalisation
+    domain: customer
+    path: [src_loyalty, src_ecom, openflow_shopify, src_ga4, ga4_connector, dbt_projects, feature_store, snowflake_ml, reverse]
+    outcome: One view of each member across store, web and app, with offers served from online features.
+  - id: uc_store_ops
+    name: Store trading dashboard
+    domain: store
+    path: [src_pos, snowpipe_streaming, dynamic_tables, semantic_views, snowflake_dashboards, intelligence]
+    outcome: Managers see intraday sales, availability and staffing for their own stores and ask follow-up questions in CoWork.
+  - id: uc_retail_media
+    name: Retail media measurement
+    domain: media
+    path: [src_pos, src_loyalty, masking_rap, clean_rooms]
+    outcome: Brands see whether campaigns drove purchases, measured on checkout data that never leaves the retailer.
+  - id: uc_supplier
+    name: Supplier collaboration & invoice automation
+    domain: supply
+    path: [src_docs, stage_docs, ai_extract, dbt_projects, sharing]
+    outcome: Invoices matched to receipts automatically, and suppliers see live sell-through and stock.
+  - id: uc_stock_api
+    name: Real-time stock availability
+    domain: ecom
+    path: [src_wms, openflow, dynamic_tables, interactive, app_runtime]
+    outcome: Web, app and store staff see the same stock position, served with low latency at peak.
+  - id: uc_assistant
+    name: Store and buyer assistant
+    domain: store
+    path: [src_erp, cortex_search, semantic_views, intelligence]
+    outcome: Staff ask about products, procedures and performance in plain language and get answers from governed data.

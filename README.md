@@ -15,6 +15,7 @@ on GitHub Pages, any static host, or opened straight from disk.
 architectures/
   manifest.json              list of boards to build
   life_insurance_aws.yaml    industry board
+  retail_aws.yaml            industry board: Retail on AWS (built with the Cape Town region in mind)
   ai_governance.yaml         capability board: AI-Native Data Engineering & Governance
   agentic_ai_economics.yaml  capability board: Agentic AI Economics
   customer_science.yaml      capability board: Customer Science & Segmentation
@@ -130,7 +131,7 @@ requests"). Reddit threads are added by hand: new Reddit API access is closed.
 ## Candidate next boards
 
 Capability: Data products & sharing · Capability: FinOps for data platforms (warehouses, storage) ·
-Retail banking · Short-term (P&C) insurance · Retail & CPG · Healthcare · Manufacturing · Telecom ·
+Retail banking · Short-term (P&C) insurance · Consumer goods (CPG) · Healthcare · Manufacturing · Telecom ·
 a vendor-neutral "Standard" board.
 
 ## Licence
